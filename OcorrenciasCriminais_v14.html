@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0F172A">
+    <title>BPMRv · Ocorrências Criminais</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚨</text></svg>">
+
+    <!-- Firebase: baixado em paralelo com a página -->
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js">
+
+    <!-- Fontes sem bloquear a primeira exibição -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+
+    <style>
+        :root {
+            --bg: #F3F5F9; --surface: #FFFFFF; --surface-2: #F8FAFC;
+            --ink: #0F172A; --ink-2: #334155; --muted: #64748B; --faint: #94A3B8;
+            --line: #E2E8F0; --line-2: #CBD5E1;
+            --navy: #0F172A; --navy-2: #1E293B;
+            --sin: #DC2626; --sin-soft: #FEF2F2; --sin-line: #FECACA; --sin-ink: #991B1B;
+            --alc: #D97706; --alc-soft: #FFFBEB; --alc-line: #FDE68A; --alc-ink: #92400E;
+            --vinc-soft: #EEF2FF; --vinc-line: #C7D2FE; --vinc-ink: #3730A3;
+            --r: 12px; --r-lg: 16px;
+            --sh-1: 0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.04);
+            --sh-2: 0 8px 22px rgba(15,23,42,.10), 0 2px 6px rgba(15,23,42,.06);
+            --sh-3: 0 18px 40px rgba(15,23,42,.24), 0 4px 10px rgba(15,23,42,.10);
+            --appbar-h: 58px;
+            --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            --font-num: 'Barlow Condensed', 'Inter', system-ui, sans-serif;
+            --safe-b: env(safe-area-inset-bottom, 0px);
+            --safe-t: env(safe-area-inset-top, 0px);
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0; background: var(--bg); color: var(--ink);
+            font-family: var(--font); font-size: 14px; line-height: 1.45;
+            -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(108px + var(--safe-b));
+        }
+        body.travado { overflow: hidden; }
+        button, input, select, textarea { font: inherit; color: inherit; }
+        button { cursor: pointer; touch-action: manipulation; }
+        .hidden { display: none !important; }
+        :focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+        ::selection { background: var(--navy); color: #fff; }
+        .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+        .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+        /* ───── Barra superior ───── */
+        .appbar {
+            position: sticky; top: 0; z-index: 30; background: var(--navy); color: #fff;
+            padding-top: var(--safe-t); box-shadow: 0 6px 18px rgba(15,23,42,.18);
+        }
+        .appbar-in {
+            max-width: 760px; margin: 0 auto; height: var(--appbar-h); padding: 0 16px;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: inherit; }
+        .logo {
+            width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center;
+            background: linear-gradient(145deg, #1E293B, #0B1220); border: 1px solid #334155;
+            color: #FBBF24; font-weight: 800; font-size: 13px; box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+        }
+        .brand .titulo { display: block; margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; white-space: nowrap; }
+        .brand .titulo span { color: #94A3B8; font-weight: 600; }
+        .status { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #94A3B8; min-width: 0; }
+        .status-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: #64748B; flex: none; }
+        .dot[data-s="ok"] { background: #34D399; box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+        .dot[data-s="sync"] { background: #FBBF24; animation: pulsar 1.2s infinite; }
+        .dot[data-s="off"] { background: #FBBF24; }
+        .dot[data-s="erro"] { background: #F87171; }
+        @keyframes pulsar { 50% { opacity: .35; } }
+        .btn-rel {
+            height: 40px; padding: 0 14px; border-radius: 12px; flex: none;
+            border: 1px solid rgba(52,211,153,.35); background: #059669; color: #fff;
+            font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px;
+            transition: background .15s, transform .1s;
+        }
+        .btn-rel:hover { background: #10B981; }
+        .btn-rel:active { transform: scale(.96); }
+
+        /* ───── Conteúdo ───── */
+        .wrap { max-width: 760px; margin: 0 auto; padding: 14px 16px 0; }
+
+        .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; scrollbar-width: none; }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip {
+            flex: none; height: 36px; padding: 0 15px; border-radius: 999px;
+            border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+            font-size: 13px; font-weight: 600; transition: background .18s, color .18s, border-color .18s, box-shadow .18s;
+        }
+        .chip:hover { border-color: var(--line-2); }
+        .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: 0 4px 12px rgba(15,23,42,.2); }
+
+        .custom {
+            margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+            padding: 12px; box-shadow: var(--sh-1); display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        }
+
+        .lbl { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+        .lbl-mini { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; text-align: center; }
+        .input, .select, .textarea {
+            width: 100%; height: 46px; padding: 0 13px; border-radius: var(--r);
+            border: 1px solid var(--line-2); background: var(--surface); color: var(--ink);
+            font-size: 16px; font-weight: 600; transition: border-color .15s, box-shadow .15s;
+            -webkit-appearance: none; appearance: none; min-width: 0;
+        }
+        .select {
+            padding-right: 38px; text-overflow: ellipsis;
+            background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px;
+        }
+        .textarea { height: auto; min-height: 84px; padding: 11px 13px; font-weight: 500; resize: vertical; line-height: 1.4; }
+        .input:focus, .select:focus, .textarea:focus { outline: none; border-color: #64748B; box-shadow: 0 0 0 3px rgba(100,116,139,.18); }
+        .dado { text-transform: uppercase; }
+        .dado::placeholder { text-transform: none; }
+        ::placeholder { color: var(--faint); font-weight: 500; }
+        input[type=number] { -moz-appearance: textfield; }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=search]::-webkit-search-cancel-button { display: none; }
+        input[type=date] { min-height: 46px; }
+        input[type=date]::-webkit-date-and-time-value { text-align: left; }
+
+        /* ───── Resumo (KPIs) ───── */
+        .periodo-tit { margin: 16px 2px 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; gap: 7px; }
+        .periodo-tit .ic { width: 15px; height: 15px; color: var(--faint); }
+        .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .kpi {
+            position: relative; overflow: hidden; display: block; width: 100%; text-align: left;
+            background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+            padding: 13px 14px 12px 17px; box-shadow: var(--sh-1); transition: border-color .18s, box-shadow .18s, transform .1s;
+        }
+        .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+        .kpi::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 100% 0%, var(--soft) 0%, rgba(255,255,255,0) 55%); pointer-events: none; }
+        .kpi > * { position: relative; z-index: 1; }
+        .kpi:active { transform: scale(.985); }
+        .kpi[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), var(--sh-2); }
+        .kpi-sin { --c: var(--sin); --soft: var(--sin-soft); }
+        .kpi-alc { --c: var(--alc); --soft: var(--alc-soft); }
+        .kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+        .kpi-ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--c); }
+        .kpi-ic .ic { width: 17px; height: 17px; }
+        .kpi-val { display: block; font-family: var(--font-num); font-size: 44px; font-weight: 800; line-height: 1; margin-top: 6px; color: var(--ink); }
+        .kpi-sub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); text-align: center; }
+        .kpi-alc .kpi-sub { grid-template-columns: 1fr; }
+        .kpi-sub span { display: block; }
+        .kpi-sub .r { font-size: 9.5px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .04em; }
+        .kpi-sub .v { font-family: var(--font-num); font-size: 17px; font-weight: 800; line-height: 1.15; color: var(--ink); }
+        .kpi-sub .v.fatal { color: var(--sin-ink); }
+        .kpi-alc .kpi-sub .v { color: var(--alc-ink); }
+
+        /* ───── Busca e filtros (ficam presos ao rolar) ───── */
+        .toolbar {
+            position: sticky; top: calc(var(--appbar-h) + var(--safe-t)); z-index: 20;
+            margin: 14px -16px 0; padding: 10px 16px;
+            background: rgba(243,245,249,.88); -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
+            display: grid; gap: 8px; transition: box-shadow .2s;
+        }
+        .toolbar.fixa { box-shadow: 0 10px 18px -14px rgba(15,23,42,.45); border-bottom: 1px solid var(--line); }
+        .busca { position: relative; display: block; }
+        .busca > .ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--faint); width: 17px; height: 17px; pointer-events: none; }
+        .busca .input { padding-left: 40px; padding-right: 42px; height: 44px; font-weight: 500; border-color: var(--line); box-shadow: var(--sh-1); }
+        .busca-limpar { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 9px; background: #F1F5F9; color: var(--muted); display: grid; place-items: center; }
+        .busca-limpar .ic { width: 15px; height: 15px; }
+
+        .seg-grupo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: var(--r); background: #E2E8F0; }
+        .seg-grupo.dois { grid-template-columns: 1fr 1fr; }
+        .seg {
+            height: 36px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+            font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
+            transition: background .18s, color .18s, box-shadow .18s; white-space: nowrap; min-width: 0; padding: 0 4px;
+        }
+        .seg[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgba(15,23,42,.14); }
+        .seg .cnt { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.65); color: var(--ink-2); }
+        .seg[aria-pressed="true"] .cnt { background: #F1F5F9; }
+        .seg-grupo.dois .seg { height: 40px; }
+        .pt { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+        .pt-sin { background: var(--sin); }
+        .pt-alc { background: var(--alc); }
+        @media (max-width: 440px) { #segTipo .seg { font-size: 12.5px; gap: 5px; } #segTipo .seg .cnt { padding: 1px 6px; } #segTipo .pt { display: none; } }
+        @media (max-width: 350px) { #segTipo .seg { font-size: 11.5px; gap: 3px; } #segTipo .seg .cnt { padding: 1px 4px; font-size: 10px; } }
+
+        /* ───── Lista ───── */
+        .lista { margin-top: 6px; display: grid; gap: 18px; }
+        .dia-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; margin-bottom: 8px; }
+        .dia-head h3 { margin: 0; font-size: 12px; font-weight: 800; color: var(--ink-2); letter-spacing: .02em; }
+        .dia-head span { font-size: 11px; font-weight: 600; color: var(--faint); }
+        .dia-itens { display: grid; gap: 10px; }
+
+        .card {
+            position: relative; display: block; background: var(--surface); border: 1px solid var(--line);
+            border-radius: var(--r-lg); padding: 13px 14px 12px 18px; box-shadow: var(--sh-1);
+            cursor: pointer; overflow: hidden; transition: border-color .15s, box-shadow .15s, transform .1s;
+        }
+        .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+        .card.sin { --c: var(--sin); }
+        .card.alc { --c: var(--alc); }
+        .card:hover { border-color: var(--line-2); box-shadow: var(--sh-2); }
+        .card:active { transform: scale(.99); }
+        .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .card-ids { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 5px; min-height: 23px; padding: 2px 8px; border-radius: 7px;
+            font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+            border: 1px solid transparent; line-height: 1.2;
+        }
+        .b-sin { background: var(--sin-soft); color: var(--sin-ink); border-color: var(--sin-line); }
+        .b-alc { background: var(--alc-soft); color: var(--alc-ink); border-color: var(--alc-line); }
+        .b-reg { background: #F1F5F9; color: var(--ink); border-color: var(--line); font-size: 11.5px; letter-spacing: .01em; }
+        .b-tipo { background: #EFF6FF; color: #1E3A8A; border-color: #BFDBFE; }
+        .b-vinc { background: var(--vinc-soft); color: var(--vinc-ink); border-color: var(--vinc-line); cursor: pointer; }
+        .b-vinc .ic { width: 12px; height: 12px; stroke-width: 2.6; }
+        .hora { flex: none; display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num); font-size: 17px; font-weight: 700; color: var(--ink-2); line-height: 1; padding-top: 2px; }
+        .hora .ic { width: 14px; height: 14px; color: var(--faint); }
+        .card-loc { margin-top: 10px; }
+        .card-loc h4 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.005em; text-transform: uppercase; line-height: 1.25; overflow-wrap: anywhere; }
+        .card-via { margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+        .rod { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .03em; }
+        .km { font-size: 12px; font-weight: 700; color: var(--ink-2); }
+        .obs {
+            margin: 10px 0 0; font-size: 12px; color: var(--muted); background: var(--surface-2);
+            border: 1px solid #EEF2F6; border-radius: 10px; padding: 7px 10px;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .card-foot { margin-top: 11px; padding-top: 10px; border-top: 1px solid #EEF2F6; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+        .tag { display: inline-flex; align-items: center; gap: 4px; height: 25px; padding: 0 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid transparent; }
+        .tag b { font-family: var(--font-num); font-size: 15px; font-weight: 800; }
+        .t-fatal { background: var(--sin-soft); color: var(--sin-ink); border-color: var(--sin-line); }
+        .t-les, .t-pres { background: var(--alc-soft); color: var(--alc-ink); border-color: var(--alc-line); }
+        .t-ile { background: #F1F5F9; color: var(--ink-2); border-color: var(--line); }
+        .sem-vit, .lancado { font-size: 11.5px; color: var(--faint); font-weight: 500; }
+        .pend { font-size: 10.5px; font-weight: 700; color: var(--alc-ink); background: var(--alc-soft); border: 1px solid var(--alc-line); padding: 2px 8px; border-radius: 999px; }
+
+        .par { border: 1.5px dashed var(--vinc-line); background: linear-gradient(180deg, #F7F8FF, #EEF2FF); border-radius: 20px; padding: 6px; display: grid; gap: 6px; }
+        .par-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 3px 6px 1px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--vinc-ink); }
+        .par-head .ic { width: 13px; height: 13px; stroke-width: 2.6; }
+        .par-head span { font-weight: 600; letter-spacing: 0; text-transform: none; color: #4338CA; }
+
+        .vazio { text-align: center; padding: 34px 18px; background: var(--surface); border: 1px dashed var(--line-2); border-radius: var(--r-lg); color: var(--muted); }
+        .vazio .ic { width: 30px; height: 30px; color: var(--faint); margin-bottom: 6px; }
+        .vazio b { display: block; color: var(--ink-2); font-size: 14px; margin-bottom: 3px; }
+        .vazio p { margin: 0; font-size: 12.5px; }
+        .vazio .btn { margin-top: 12px; height: 40px; }
+        .vazio.erro { border-style: solid; border-color: var(--sin-line); background: var(--sin-soft); color: var(--sin-ink); }
+        .vazio.erro b { color: var(--sin-ink); }
+
+        .mais { display: flex; justify-content: center; padding: 14px 0 4px; }
+        .mais:empty { padding: 0; }
+
+        .sk { border-radius: 8px; background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%); background-size: 200% 100%; animation: brilho 1.4s infinite; }
+        @keyframes brilho { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+        /* ───── Botões ───── */
+        .btn {
+            height: 48px; padding: 0 18px; border-radius: 13px; border: 1px solid var(--line-2);
+            background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 800; letter-spacing: .02em;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            transition: background .15s, border-color .15s, transform .1s;
+        }
+        .btn:hover { background: var(--surface-2); border-color: var(--faint); }
+        .btn:active { transform: scale(.97); }
+        .btn .ic { width: 17px; height: 17px; }
+        .btn-pri { flex: 1; background: var(--navy); border-color: var(--navy); color: #fff; box-shadow: 0 6px 14px rgba(15,23,42,.2); }
+        .btn-pri:hover { background: var(--navy-2); border-color: var(--navy-2); }
+        .btn-dan { background: var(--sin-soft); border-color: var(--sin-line); color: var(--sin-ink); }
+        .btn-dan:hover { background: #FEE2E2; border-color: #FCA5A5; }
+        .btn-dan-cheio { flex: 1; background: var(--sin); border-color: var(--sin); color: #fff; }
+        .btn-dan-cheio:hover { background: #B91C1C; border-color: #B91C1C; }
+        .btn-ok { background: #059669; border-color: #059669; color: #fff; }
+        .btn-ok:hover { background: #047857; border-color: #047857; }
+
+        /* ───── Botão flutuante (encolhe ao rolar para baixo) ───── */
+        .fab {
+            position: fixed; right: 16px; bottom: calc(18px + var(--safe-b)); z-index: 40;
+            height: 56px; padding: 0 22px 0 17px; border-radius: 18px; border: 1px solid #334155;
+            background: var(--navy); color: #fff; display: inline-flex; align-items: center; gap: 9px;
+            font-size: 13px; font-weight: 800; letter-spacing: .03em; box-shadow: var(--sh-3);
+            transition: padding .25s ease, gap .25s ease, transform .1s;
+        }
+        .fab .ic { width: 22px; height: 22px; color: #FBBF24; stroke-width: 2.6; }
+        .fab-txt { max-width: 170px; overflow: hidden; white-space: nowrap; transition: max-width .25s ease, opacity .2s; }
+        .fab.compacto { padding: 0 16px; gap: 0; }
+        .fab.compacto .fab-txt { max-width: 0; opacity: 0; }
+        .fab:hover { background: var(--navy-2); }
+        .fab:active { transform: scale(.94); }
+        @media (min-width: 800px) { .fab { right: max(24px, calc(50% - 600px)); bottom: 28px; } }
+
+        /* ───── Janelas (folha inferior no celular, caixa central no PC) ───── */
+        .overlay {
+            position: fixed; inset: 0; z-index: 50; background: rgba(9,13,22,.55);
+            -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+            display: flex; align-items: flex-end; justify-content: center; animation: surgir .2s ease;
+        }
+        .overlay.centro { align-items: center; padding: 20px; z-index: 60; }
+        .sheet {
+            width: 100%; max-height: 94vh; max-height: 94dvh; background: var(--surface);
+            border-radius: 22px 22px 0 0; box-shadow: var(--sh-3); display: flex; flex-direction: column;
+            overflow: hidden; animation: subir .28s cubic-bezier(.2,.9,.3,1); margin: 0;
+        }
+        .sheet-handle { width: 40px; height: 4px; border-radius: 9px; background: #CBD5E1; margin: 8px auto 0; flex: none; }
+        .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px 12px; border-bottom: 1px solid var(--line); flex: none; }
+        .sheet-head h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+        .sheet-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+        .x { width: 38px; height: 38px; border-radius: 11px; border: 0; background: #F1F5F9; color: var(--muted); display: grid; place-items: center; flex: none; }
+        .x:hover { background: #E2E8F0; color: var(--ink); }
+        .sheet-body { padding: 16px 18px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 14px; flex: 1; align-content: start; }
+        .sheet-foot { flex: none; display: flex; gap: 10px; padding: 12px 18px calc(12px + var(--safe-b)); border-top: 1px solid var(--line); background: var(--surface-2); }
+        @media (min-width: 640px) {
+            .overlay { align-items: center; padding: 20px; }
+            .sheet { max-width: 480px; border-radius: 22px; max-height: 90vh; }
+            .sheet-handle { display: none; }
+            .sheet-head { padding-top: 16px; }
+            .sheet-foot { padding-bottom: 14px; }
+            .input, .select { height: 42px; font-size: 14px; }
+            .textarea { font-size: 14px; }
+            input[type=date] { min-height: 42px; }
+        }
+        @keyframes subir { from { transform: translateY(36px); opacity: .5; } }
+        @keyframes surgir { from { opacity: 0; } }
+
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-rod { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .bloco { padding: 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+        .stepper { display: flex; align-items: center; height: 46px; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; background: var(--surface); }
+        .stepper button { width: 36px; height: 100%; border: 0; background: transparent; font-size: 20px; font-weight: 700; color: var(--ink-2); flex: none; }
+        .stepper button:active { background: #E2E8F0; }
+        .stepper input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; text-align: center; font-family: var(--font-num); font-size: 21px; font-weight: 800; color: var(--ink); }
+        .stepper input:focus { outline: none; }
+        .stepper.grande { height: 52px; }
+        .stepper.grande button { width: 60px; font-size: 22px; }
+        .dica { margin: 5px 0 0; font-size: 11.5px; color: var(--muted); }
+
+        .opcao { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 13px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+        .opcao input { width: 18px; height: 18px; accent-color: var(--navy); }
+        .rel-texto { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; min-height: 260px; background: var(--surface-2); font-weight: 500; }
+        .acoes3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+        .acoes3 .btn { padding: 0 6px; font-size: 12px; }
+        .acoes3 .btn svg { width: 16px; height: 16px; }
+
+        .dialogo { width: 100%; max-width: 340px; background: var(--surface); border-radius: 20px; padding: 20px; box-shadow: var(--sh-3); animation: subir .22s cubic-bezier(.2,.9,.3,1); }
+        .dialogo h2 { margin: 0; font-size: 17px; font-weight: 800; }
+        .dialogo p { margin: 8px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+        .dialogo .acoes { display: flex; gap: 8px; margin-top: 18px; }
+        .dialogo .btn { flex: 1; height: 44px; }
+
+        .toast {
+            position: fixed; left: 16px; right: 16px; bottom: calc(88px + var(--safe-b)); z-index: 70;
+            max-width: 440px; margin: 0 auto; background: var(--navy); color: #fff; border-radius: 14px;
+            padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            box-shadow: var(--sh-3); font-size: 13px; font-weight: 500; border: 1px solid #1E293B; animation: subir .25s ease;
+        }
+        .toast button { flex: none; border: 0; border-radius: 8px; padding: 6px 10px; background: #1E293B; color: #FBBF24; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+
+        /* ═════ Específico do sistema criminal ═════ */
+
+        /* Painel de indicadores 3×2 */
+        .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .stat {
+            position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--line);
+            border-radius: 14px; padding: 10px 11px 9px; box-shadow: var(--sh-1); min-width: 0;
+        }
+        .stat::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 100% 0%, var(--soft) 0%, rgba(255,255,255,0) 60%); pointer-events: none; }
+        .stat > * { position: relative; z-index: 1; }
+        .stat-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+        .stat-lbl { font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .stat-ic { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; color: var(--c); background: var(--surface); border: 1px solid var(--line); flex: none; }
+        .stat-ic .ic { width: 13px; height: 13px; }
+        .stat-val { display: block; font-family: var(--font-num); font-size: 30px; font-weight: 800; line-height: 1.05; margin-top: 5px; color: var(--cv, var(--ink)); white-space: nowrap; }
+        .stat-val.longo { font-size: 23px; padding-top: 4px; }
+        .stat-un { font-size: 13px; font-weight: 700; color: var(--muted); margin-left: 2px; font-family: var(--font); }
+        .st-oc  { --c: #0F172A; --soft: #F1F5F9; }
+        .st-pre { --c: #DC2626; --soft: #FEF2F2; --cv: #B91C1C; }
+        .st-arm { --c: #D97706; --soft: #FFFBEB; --cv: #B45309; }
+        .st-vei { --c: #059669; --soft: #ECFDF5; --cv: #047857; }
+        .st-dro { --c: #7C3AED; --soft: #F5F3FF; --cv: #6D28D9; }
+        .st-cig { --c: #2563EB; --soft: #EFF6FF; --cv: #1D4ED8; }
+        @media (max-width: 440px) {
+            .stat-ic { display: none; }
+            .stat-lbl { letter-spacing: .02em; font-size: 9.5px; }
+        }
+        @media (min-width: 640px) {
+            .stats { gap: 10px; }
+            .stat { padding: 12px 14px 11px; }
+            .stat-val { font-size: 36px; }
+            .stat-val.longo { font-size: 28px; }
+            .stat-lbl { font-size: 10.5px; }
+        }
+
+        /* Cartão de ocorrência */
+        .card.crim { --c: #DC2626; }
+        .card-nat { margin: 10px 0 0; font-size: 14.5px; font-weight: 800; text-transform: uppercase; line-height: 1.25; letter-spacing: -.005em; overflow-wrap: anywhere; }
+        .card-local { margin-top: 7px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .card-local .mun { font-size: 12.5px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; }
+        .res { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+        .rchip {
+            display: inline-flex; align-items: center; gap: 4px; min-height: 25px; padding: 2px 9px;
+            border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid transparent; max-width: 100%;
+        }
+        .rchip b { font-family: var(--font-num); font-size: 15px; font-weight: 800; }
+        .rchip.trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; line-height: 19px; }
+        .r-pre { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+        .r-pes { background: #F1F5F9; color: #1E293B; border-color: #CBD5E1; }
+        .r-arm { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+        .r-dro { background: #F5F3FF; color: #5B21B6; border-color: #DDD6FE; }
+        .r-cig { background: #EFF6FF; color: #1E40AF; border-color: #BFDBFE; }
+        .r-vei { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+        .r-out { background: #F8FAFC; color: #334155; border-color: #E2E8F0; }
+        .sem-res { font-size: 11.5px; color: var(--faint); font-weight: 500; }
+
+        /* Seções recolhíveis do formulário */
+        .secao { border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+        .secao > summary {
+            list-style: none; display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+            cursor: pointer; font-size: 13px; font-weight: 800; color: var(--ink); border-radius: 14px;
+        }
+        .secao > summary::-webkit-details-marker { display: none; }
+        .secao-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--c); flex: none; }
+        .secao-ic .ic { width: 17px; height: 17px; }
+        .secao-tit { flex: 1; min-width: 0; line-height: 1.2; }
+        .secao-tit small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 1px; }
+        .secao-qtd { font-size: 11px; font-weight: 800; color: var(--muted); background: var(--surface); border: 1px solid var(--line); padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+        .secao-qtd.ativo { background: var(--navy); color: #fff; border-color: var(--navy); }
+        .secao .chev { width: 18px; height: 18px; color: var(--faint); transition: transform .2s; }
+        .secao[open] .chev { transform: rotate(180deg); }
+        .secao[open] > summary { border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0; }
+        .secao-corpo { padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        .secao { min-width: 0; }
+        .sheet-body { grid-template-columns: minmax(0, 1fr); }
+        .sec-pes { --c: #334155; }
+        .sec-apr { --c: #7C3AED; }
+        .sec-tra { --c: #059669; }
+        .campos2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .campos2 .larga { grid-column: 1 / -1; }
+        .divisor { height: 1px; background: var(--line); margin: 2px 0; }
+        .sub-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+        .sub-head .lbl { margin: 0; }
+        .btn-add {
+            border: 1px dashed #93C5FD; background: #EFF6FF; color: #1D4ED8; font-size: 12px; font-weight: 800;
+            height: 34px; padding: 0 11px; border-radius: 10px; display: inline-flex; align-items: center; gap: 5px; flex: none;
+        }
+        .btn-add .ic { width: 15px; height: 15px; stroke-width: 2.6; }
+        .itens { display: grid; gap: 6px; }
+        .linha-item { display: grid; grid-template-columns: minmax(0, 1fr) 86px 64px 40px; gap: 6px; align-items: center; }
+        .linha-item.outro { grid-template-columns: minmax(0, 1fr) 58px 76px 40px; }
+        .linha-item .input, .linha-item .select { height: 42px; font-size: 15px; padding: 0 9px; }
+        .linha-item .select { padding-right: 24px; background-position: right 6px center; background-size: 14px; }
+        .linha-item input[type=number] { text-align: center; font-family: var(--font-num); font-size: 18px; font-weight: 800; }
+        .btn-del { width: 40px; height: 42px; border-radius: 10px; border: 1px solid var(--sin-line); background: var(--sin-soft); color: var(--sin-ink); display: grid; place-items: center; }
+        .btn-del .ic { width: 16px; height: 16px; }
+        .itens-vazio { font-size: 12px; color: var(--faint); padding: 9px 10px; border: 1px dashed var(--line-2); border-radius: 10px; text-align: center; }
+        .stepper.medio { height: 44px; }
+        .stepper.medio button { width: 38px; }
+
+        /* Relatório */
+        .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+        .check {
+            display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 11px;
+            border: 1px solid var(--line); background: var(--surface); font-size: 12px; font-weight: 700; cursor: pointer; line-height: 1.2;
+            transition: border-color .15s, background .15s, box-shadow .15s;
+        }
+        .check input { width: 17px; height: 17px; accent-color: var(--navy); flex: none; margin: 0; }
+        .check:has(input:checked) { border-color: var(--navy); background: #F8FAFC; box-shadow: inset 0 0 0 1px var(--navy); }
+        .check.larga { grid-column: 1 / -1; }
+        .rel-texto { min-height: 220px; }
+        @media (max-width: 360px) { .checks { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+            <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+            <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+            <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+            <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+            <symbol id="i-doc" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8M8 9h2"/></symbol>
+            <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+            <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+            <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+            <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="m2 2 20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M12 20h.01"/></symbol>
+            <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+            <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol>
+            <symbol id="i-alvo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+            <symbol id="i-folha" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+            <symbol id="i-caixa" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+            <symbol id="i-balanca" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+            <symbol id="i-pessoa" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></symbol>
+            <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+        </defs>
+    </svg>
+
+    <!-- Barra superior -->
+    <header class="appbar">
+        <div class="appbar-in">
+            <button type="button" class="brand" id="btnTopo" title="Voltar ao topo">
+                <span class="logo" aria-hidden="true">P3</span>
+                <span>
+                    <span class="titulo">BPMRv <span>· Criminais</span></span>
+                    <span class="status" role="status" aria-live="polite">
+                        <span id="statusDot" class="dot"></span>
+                        <span id="statusTxt" class="status-txt">Conectando…</span>
+                    </span>
+                </span>
+            </button>
+            <button id="btnRelatorio" type="button" class="btn-rel" aria-label="Gerar relatório">
+                <svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg><span>Relatório</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <!-- Período -->
+        <section aria-label="Filtro de período">
+            <div id="chipsPeriodo" class="chips" role="group" aria-label="Período"></div>
+            <div id="periodoCustom" class="custom hidden">
+                <div>
+                    <label for="perDe" class="lbl">Data de</label>
+                    <input id="perDe" type="date" class="input">
+                </div>
+                <div>
+                    <label for="perAte" class="lbl">Data até</label>
+                    <input id="perAte" type="date" class="input">
+                </div>
+                <div>
+                    <label for="perHoraIni" class="lbl">Hora das (opcional)</label>
+                    <input id="perHoraIni" type="text" inputmode="numeric" placeholder="00:00" maxlength="5" data-hora class="input">
+                </div>
+                <div>
+                    <label for="perHoraFim" class="lbl">Hora às (opcional)</label>
+                    <input id="perHoraFim" type="text" inputmode="numeric" placeholder="23:59" maxlength="5" data-hora class="input">
+                </div>
+            </div>
+        </section>
+
+        <!-- Indicadores do período -->
+        <h2 class="periodo-tit"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span id="periodoTitulo">&nbsp;</span></h2>
+        <section class="stats" aria-label="Indicadores do período">
+            <div class="stat st-oc">
+                <div class="stat-top"><span class="stat-lbl">Ocorrências</span><span class="stat-ic"><svg class="ic"><use href="#i-lista"/></svg></span></div>
+                <span id="infoOcorrencias" class="stat-val">–</span>
+            </div>
+            <div class="stat st-pre">
+                <div class="stat-top"><span class="stat-lbl" title="Conduzidos à DP">Conduz. DP</span><span class="stat-ic"><svg class="ic"><use href="#i-pessoa"/></svg></span></div>
+                <span id="infoPresos" class="stat-val">–</span>
+            </div>
+            <div class="stat st-arm">
+                <div class="stat-top"><span class="stat-lbl">Armas</span><span class="stat-ic"><svg class="ic"><use href="#i-alvo"/></svg></span></div>
+                <span id="infoArmas" class="stat-val">–</span>
+            </div>
+            <div class="stat st-vei">
+                <div class="stat-top"><span class="stat-lbl" title="Veículos recuperados">Veíc. recup.</span><span class="stat-ic"><svg class="ic"><use href="#i-car"/></svg></span></div>
+                <span id="infoVeicRec" class="stat-val">–</span>
+            </div>
+            <div class="stat st-dro">
+                <div class="stat-top"><span class="stat-lbl">Drogas (kg)</span><span class="stat-ic"><svg class="ic"><use href="#i-folha"/></svg></span></div>
+                <span id="infoDrogas" class="stat-val">–</span>
+            </div>
+            <div class="stat st-cig">
+                <div class="stat-top"><span class="stat-lbl">Cigarros (pct)</span><span class="stat-ic"><svg class="ic"><use href="#i-caixa"/></svg></span></div>
+                <span id="infoCigarros" class="stat-val">–</span>
+            </div>
+        </section>
+
+        <!-- Busca (fica presa ao rolar) -->
+        <section class="toolbar" id="toolbar" aria-label="Busca">
+            <label class="busca">
+                <span class="sr-only">Buscar ocorrências</span>
+                <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+                <input id="busca" type="search" autocomplete="off" enterkeyhint="search" class="input" placeholder="Buscar RO, município, natureza, rodovia…">
+                <button type="button" id="buscaLimpar" class="busca-limpar hidden" aria-label="Limpar busca"><svg class="ic"><use href="#i-x"/></svg></button>
+            </label>
+        </section>
+
+        <section id="listaCards" class="lista" aria-live="polite"></section>
+        <div id="sentinela" class="mais"></div>
+    </main>
+
+    <!-- Botão flutuante -->
+    <button id="btnNovo" type="button" class="fab" aria-label="Nova ocorrência">
+        <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span class="fab-txt">Nova ocorrência</span>
+    </button>
+
+    <!-- Cadastro / edição -->
+    <div id="modalForm" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+        <form id="formOcorrencia" class="sheet">
+            <input type="hidden" name="id" id="inputId">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-head">
+                <div>
+                    <h2 id="modalTitulo">Nova ocorrência criminal</h2>
+                    <p id="modalSub">Preencha os dados do registro</p>
+                </div>
+                <button type="button" class="x" data-fechar="modalForm" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+            </div>
+
+            <div class="sheet-body">
+                <div class="grid2">
+                    <div>
+                        <label for="dataInput" class="lbl">Data</label>
+                        <input type="date" name="DataFato" id="dataInput" required class="input">
+                    </div>
+                    <div>
+                        <label for="horaInput" class="lbl">Horário</label>
+                        <input type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" data-hora pattern="([01][0-9]|2[0-3]):[0-5][0-9]" name="HoraFato" id="horaInput" required class="input">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="registroInput" class="lbl">Nº do RO</label>
+                    <input type="text" name="registro" id="registroInput" required placeholder="Ex.: 1234/2026" class="dado input" autocomplete="off">
+                </div>
+
+                <div>
+                    <label for="naturezaInput" class="lbl">Natureza principal / crime</label>
+                    <input type="text" name="natureza" id="naturezaInput" required list="listaNaturezas" placeholder="Ex.: Tráfico de drogas" class="dado input" autocomplete="off">
+                    <datalist id="listaNaturezas">
+                        <option value="TRÁFICO DE DROGAS">
+                        <option value="PORTE ILEGAL DE ARMA DE FOGO">
+                        <option value="CONTRABANDO / DESCAMINHO">
+                        <option value="MANDADO DE PRISÃO CUMPRIDO">
+                        <option value="RECEPTAÇÃO / VEÍCULO RECUPERADO">
+                        <option value="EMBRIAGUEZ AO VOLANTE (CRIME DE TRÂNSITO)">
+                        <option value="CRIME AMBIENTAL">
+                        <option value="OUTROS CRIMES">
+                    </datalist>
+                </div>
+
+                <div>
+                    <label for="municipioInput" class="lbl">Município</label>
+                    <input type="text" name="municipio" id="municipioInput" required list="listaMunicipios" placeholder="Digite ou selecione" class="dado input" autocomplete="off">
+                    <datalist id="listaMunicipios"></datalist>
+                </div>
+
+                <div class="grid-rod">
+                    <div>
+                        <label for="rodoviaInput" class="lbl">Rodovia</label>
+                        <input type="text" name="rodovia" id="rodoviaInput" required list="listaRodovias" placeholder="Ex.: MS-436" class="dado input" autocomplete="off">
+                        <datalist id="listaRodovias"></datalist>
+                    </div>
+                    <div>
+                        <label for="kmInput" class="lbl">KM</label>
+                        <input type="text" name="km" id="kmInput" required placeholder="Ex.: 12" inputmode="decimal" class="dado input" autocomplete="off">
+                    </div>
+                </div>
+
+                <!-- Pessoas / cautelares -->
+                <details class="secao sec-pes" data-secao open>
+                    <summary>
+                        <span class="secao-ic"><svg class="ic"><use href="#i-balanca"/></svg></span>
+                        <span class="secao-tit">Pessoas e medidas cautelares<small>Prisões, TCOs, conduções e mandados</small></span>
+                        <span class="secao-qtd">—</span>
+                        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                    </summary>
+                    <div class="secao-corpo">
+                        <div class="campos2">
+                            <div><label for="inPrisaoFlagrante" class="lbl-mini">Prisões em flagrante</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inPrisaoFlagrante" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inTCO" class="lbl-mini">TCOs lavrados</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inTCO" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inConduzidosDP" class="lbl-mini">Conduzidos à DP</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inConduzidosDP" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inAdolescentes" class="lbl-mini">Adolescentes apreend.</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inAdolescentes" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div class="larga"><label for="inMandados" class="lbl-mini">Mandados judiciais cumpridos</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inMandados" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                        </div>
+                    </div>
+                </details>
+
+                <!-- Armas, drogas e contrabando -->
+                <details class="secao sec-apr" data-secao open>
+                    <summary>
+                        <span class="secao-ic"><svg class="ic"><use href="#i-caixa"/></svg></span>
+                        <span class="secao-tit">Armas, drogas e contrabando<small>Apreensões e materiais diversos</small></span>
+                        <span class="secao-qtd">—</span>
+                        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                    </summary>
+                    <div class="secao-corpo">
+                        <div>
+                            <div class="sub-head">
+                                <span class="lbl">Drogas apreendidas</span>
+                                <button type="button" id="btnAddDroga" class="btn-add"><svg class="ic"><use href="#i-plus"/></svg>Droga</button>
+                            </div>
+                            <div id="containerDrogas" class="itens"></div>
+                            <p id="vazioDrogas" class="itens-vazio">Nenhuma droga informada</p>
+                        </div>
+
+                        <div class="divisor"></div>
+
+                        <div class="campos2">
+                            <div><label for="inArmas" class="lbl-mini">Armas de fogo (un)</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inArmas" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inMunicoes" class="lbl-mini">Munições (un)</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inMunicoes" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inCigarros" class="lbl-mini">Cigarros (pacotes)</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inCigarros" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inPneus" class="lbl-mini">Pneus (un)</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inPneus" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inNarguiles" class="lbl-mini">Narguilés (pct)</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inNarguiles" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inAgrotoxicos" class="lbl-mini">Agrotóxicos (pct/L)</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inAgrotoxicos" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div class="larga"><label for="inCelulares" class="lbl-mini">Celulares (un)</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inCelulares" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                        </div>
+
+                        <div class="divisor"></div>
+
+                        <div>
+                            <div class="sub-head">
+                                <span class="lbl">Outras apreensões / diversos</span>
+                                <button type="button" id="btnAddOutro" class="btn-add"><svg class="ic"><use href="#i-plus"/></svg>Item</button>
+                            </div>
+                            <div id="containerOutros" class="itens"></div>
+                            <p id="vazioOutros" class="itens-vazio">Nenhum item informado</p>
+                            <input type="hidden" id="inOutrosApreendidos">
+                        </div>
+                    </div>
+                </details>
+
+                <!-- Trânsito e fiscalização -->
+                <details class="secao sec-tra" data-secao open>
+                    <summary>
+                        <span class="secao-ic"><svg class="ic"><use href="#i-car"/></svg></span>
+                        <span class="secao-tit">Trânsito e fiscalização<small>Autuações, apreensões e recuperações</small></span>
+                        <span class="secao-qtd">—</span>
+                        <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg>
+                    </summary>
+                    <div class="secao-corpo">
+                        <div class="campos2">
+                            <div><label for="inVeicAutuados" class="lbl-mini">Veículos autuados</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inVeicAutuados" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inAits" class="lbl-mini">AITs lavrados</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inAits" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inVeicApreendidos" class="lbl-mini">Veículos apreendidos</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inVeicApreendidos" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div><label for="inVeicRecuperados" class="lbl-mini">Veículos recuperados</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inVeicRecuperados" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                            <div class="larga"><label for="inAlcoolemia" class="lbl-mini">Alcoolemia (ocorrências)</label><div class="stepper medio"><button type="button" data-step="-1" aria-label="Diminuir">−</button><input type="number" min="0" inputmode="numeric" id="inAlcoolemia" value="0"><button type="button" data-step="1" aria-label="Aumentar">+</button></div></div>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="sheet-foot">
+                <button type="button" id="btnExcluirModal" class="btn btn-dan hidden" aria-label="Excluir registro"><svg class="ic" aria-hidden="true"><use href="#i-lixo"/></svg><span>Excluir</span></button>
+                <button type="submit" id="btnSalvar" class="btn btn-pri"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Salvar registro</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Relatório -->
+    <div id="modalRelatorio" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="relTitulo">
+        <div class="sheet">
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-head">
+                <div>
+                    <h2 id="relTitulo">Relatório da operação</h2>
+                    <p id="relPeriodo">&nbsp;</p>
+                </div>
+                <button type="button" class="x" data-fechar="modalRelatorio" aria-label="Fechar"><svg class="ic"><use href="#i-x"/></svg></button>
+            </div>
+            <div class="sheet-body">
+                <div>
+                    <label for="nomeOperacao" class="lbl">Nome da operação (opcional)</label>
+                    <input type="text" id="nomeOperacao" placeholder="Ex.: Operação Hórus" class="dado input" autocomplete="off">
+                </div>
+                <div>
+                    <span class="lbl">Indicadores a incluir</span>
+                    <div class="checks">
+                        <label class="check"><input type="checkbox" id="chkPessoas" class="rel-chk" checked><span>⚖️ Pessoas / cautelares</span></label>
+                        <label class="check"><input type="checkbox" id="chkArmas" class="rel-chk" checked><span>🔫 Armas e munições</span></label>
+                        <label class="check"><input type="checkbox" id="chkDrogas" class="rel-chk" checked><span>🍁 Drogas (detalhadas)</span></label>
+                        <label class="check"><input type="checkbox" id="chkContrabando" class="rel-chk" checked><span>📦 Contrabando / diversos</span></label>
+                        <label class="check"><input type="checkbox" id="chkTransito" class="rel-chk" checked><span>🚘 Trânsito e fiscalização</span></label>
+                        <label class="check"><input type="checkbox" id="chkVeicRec" class="rel-chk" checked><span>🚗 Veículos recuperados</span></label>
+                        <label class="check larga"><input type="checkbox" id="relLista" checked><span>📋 Incluir relação individual dos ROs</span></label>
+                    </div>
+                </div>
+                <div>
+                    <label for="relTexto" class="lbl">Prévia do relatório</label>
+                    <textarea id="relTexto" rows="9" class="textarea rel-texto"></textarea>
+                </div>
+            </div>
+            <div class="sheet-foot">
+                <div class="acoes3">
+                    <button type="button" id="btnCopiar" class="btn"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copiar</button>
+                    <button type="button" id="btnGerarPDF" class="btn btn-pri"><svg class="ic" aria-hidden="true"><use href="#i-doc"/></svg>PDF</button>
+                    <button type="button" id="btnWhats" class="btn btn-ok">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.96 11.96 0 0 0 12 0C5.37 0 .01 5.36.01 11.99c0 2.11.55 4.17 1.6 5.98L0 24l6.19-1.62a11.9 11.9 0 0 0 5.88 1.48h.01c6.63 0 11.99-5.36 11.99-11.99 0-3.2-1.25-6.22-3.55-8.49zM12 21.84c-1.87 0-3.7-.5-5.3-1.44l-.38-.23-3.95 1.04 1.05-3.85-.25-.39A10.02 10.02 0 0 1 2.01 12c0-5.52 4.49-10 10-10 2.67 0 5.18 1.04 7.07 2.93A9.99 9.99 0 0 1 22 12c0 5.51-4.48 10-10 10zm5.49-7.46c-.3-.15-1.78-.88-2.06-.98-.28-.1-.48-.15-.69.15-.21.3-.8.98-.98 1.18-.18.2-.36.22-.66.07-.3-.15-1.27-.47-2.42-1.5-.9-.8-1.5-1.79-1.68-2.09-.18-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.29.3-.49.1-.2.05-.36-.02-.51-.08-.15-.69-1.66-.95-2.27-.24-.59-.49-.51-.69-.51h-.58c-.2 0-.52.07-.79.37-.27.3-1.03 1-1.03 2.44 0 1.44 1.05 2.83 1.2 3.03.15.2 2.07 3.16 5.01 4.43.7.3 1.25.48 1.68.61.71.22 1.35.19 1.86.12.57-.08 1.78-.73 2.03-1.43.25-.7.25-1.29.17-1.42-.08-.13-.28-.2-.58-.35z"/></svg>
+                        WhatsApp
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmação -->
+    <div id="modalConfirma" class="overlay centro hidden">
+        <div role="alertdialog" aria-modal="true" aria-labelledby="confTitulo" class="dialogo">
+            <h2 id="confTitulo"></h2>
+            <p id="confTexto"></p>
+            <div class="acoes">
+                <button type="button" id="confNao" class="btn">Cancelar</button>
+                <button type="button" id="confSim" class="btn btn-pri"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aviso rápido -->
+    <div id="toast" role="status" class="toast hidden">
+        <span id="toastTxt"></span>
+        <button type="button" id="toastAcao" class="hidden"></button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+        import {
+            getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+            collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        /* ========= Firebase ========= */
+        const firebaseConfig = {
+            apiKey: "AIzaSyCTh_Uputy24E1JHvPRNSncomuGMg3_A4A",
+            authDomain: "sinistros-efff0.firebaseapp.com",
+            projectId: "sinistros-efff0",
+            storageBucket: "sinistros-efff0.firebasestorage.app",
+            messagingSenderId: "919440193761",
+            appId: "1:919440193761:web:ac0821a2a36c13d5d15fa0",
+            measurementId: "G-X2KZ09ZJV"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        let db;
+        try {
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+            });
+        } catch (e) {
+            db = getFirestore(app);
+        }
+
+        const colOcorrencias = collection(db, "ocorrencias_criminais");
+
+        /* ========= Listas de Apoio ========= */
+        const rodovias = ["MS-010","MS-040","MS-080","MS-112","MS-124","MS-134","MS-135","MS-141","MS-142","MS-145","MS-147","MS-156","MS-157","MS-160","MS-162","MS-164","MS-165","MS-166","MS-168","MS-170","MS-171","MS-178","MS-180","MS-184","MS-185","MS-195","MS-197","MS-213","MS-214","MS-215","MS-217","MS-223","MS-228","MS-229","MS-240","MS-243","MS-244","MS-245","MS-258","MS-260","MS-267","MS-270","MS-274","MS-276","MS-278","MS-280","MS-283","MS-286","MS-289","MS-290","MS-295","MS-299","MS-306","MS-307","MS-310","MS-316","MS-320","MS-322","MS-324","MS-325","MS-337","MS-338","MS-339","MS-340","MS-345","MS-347","MS-351","MS-352","MS-355","MS-356","MS-357","MS-364","MS-375","MS-377","MS-378","MS-379","MS-380","MS-382","MS-384","MS-386","MS-395","MS-407","MS-418","MS-422","MS-423","MS-424","MS-425","MS-426","MS-427","MS-428","MS-429","MS-430","MS-431","MS-432","MS-433","MS-434","MS-435","MS-436","MS-437","MS-438","MS-440","MS-441","MS-442","MS-444","MS-445","MS-446","MS-447","MS-448","MS-449","MS-450","MS-452","MS-453","MS-454","MS-455","MS-456","MS-457","MS-458","MS-459","MS-460","MS-462","MS-464","MS-465","MS-466","MS-467","MS-468","MS-469","MS-470","MS-471","MS-472","MS-473","MS-474","MS-475","MS-476","MS-477","MS-478","MS-479","MS-480","MS-481","MS-483","MS-485","MS-486","MS-488","MS-489","MS-490","MS-491","MS-497"];
+        const municipios = ["Água Clara","Alcinópolis","Amambai","Anastácio","Anaurilândia","Angélica","Antônio João","Aparecida do Taboado","Aquidauana","Aral Moreira","Bandeirantes","Bataguassu","Batayporã","Bela Vista","Bodoquena","Bonito","Brasilândia","Caarapó","Camapuã","Campo Grande","Caracol","Cassilândia","Chapadão do Sul","Corguinho","Coronel Sapucaia","Corumbá","Costa Rica","Coxim","Deodápolis","Dois Irmãos do Buriti","Douradina","Dourados","Eldorado","Fátima do Sul","Figueirão","Glória de Dourados","Guia Lopes da Laguna","Iguatemi","Inocência","Itaporã","Itaquiraí","Ivinhema","Japorã","Jaraguari","Jardim","Jateí","Juti","Ladário","Laguna Carapã","Maracaju","Miranda","Mundo Novo","Naviraí","Nioaque","Nova Alvorada do Sul","Nova Andradina","Novo Horizonte do Sul","Paraíso das Águas","Paranaíba","Paranhos","Pedro Gomes","Ponta Porã","Porto Murtinho","Ribas do Rio Pardo","Rio Brilhante","Rio Negro","Rio Verde de Mato Grosso","Rochedo","Santa Rita do Pardo","São Gabriel do Oeste","Selvíria","Sete Quedas","Sidrolândia","Sonora","Tacuru","Taquarussu","Terenos","Três Lagoas","Vicentina"];
+
+        $('listaRodovias').innerHTML = rodovias.map(r => `<option value="${r}">`).join('');
+        $('listaMunicipios').innerHTML = municipios.map(m => `<option value="${m.toUpperCase()}">`).join('');
+
+        /* ========= Utilitários ========= */
+        function $(id) { return document.getElementById(id); }
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const semAcento = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+        const capitalizarPrimeiraLetra = str => {
+            const s = String(str || '').trim().toLowerCase();
+            return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+        };
+
+        const pad = n => String(n).padStart(2, '0');
+        const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const horaLocal = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        const hojeISO = () => isoLocal(new Date());
+        const horaAtual = () => horaLocal(new Date());
+        const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+        const palavra = (n, um, varios) => (n === 1 ? um : varios);
+        const icone = id => `<svg class="ic" aria-hidden="true"><use href="#${id}"/></svg>`;
+        const num = v => Number(v) || 0;
+
+        const ls = {
+            get(k, padrao) { try { const v = localStorage.getItem(k); return v === null ? padrao : v; } catch { return padrao; } },
+            set(k, v) { try { localStorage.setItem(k, v); } catch { } }
+        };
+
+        function normalizarData(s) {
+            if (!s) return '';
+            const p = String(s).trim().split(/[\/\-\s]/);
+            if (p.length < 3) return '';
+            let [a, b, c] = p;
+            let ano, mes, dia;
+            if (a.length === 4) { ano = a; mes = b; dia = c.slice(0, 2); }
+            else { dia = a; mes = b; ano = c.slice(0, 4); if (ano.length === 2) ano = '20' + ano; }
+            if (![ano, mes, dia].every(x => /^\d+$/.test(x))) return '';
+            return `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+        }
+        const fmtBR = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '--/--/----';
+
+        const fmtQtdDroga = q => Number(q || 0).toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+        function normalizarItemDroga(d) {
+            let qtd = Number(d.qtd) || 0;
+            let un = d.un;
+            if (un === 'g') {
+                qtd = qtd / 1000;
+                un = 'kg';
+            }
+            return { tipo: d.tipo, qtd, un };
+        }
+
+        function extrairItensOutros(x) {
+            if (x.outrosItens && Array.isArray(x.outrosItens) && x.outrosItens.length > 0) {
+                return x.outrosItens.map(i => {
+                    const q = Number(i.qtd) || 1;
+                    const u = i.un ? ` ${i.un}` : '';
+                    return `${q}${u} ${i.nome}`.trim();
+                });
+            }
+            if (x.outrosApreendidos && x.outrosApreendidos.trim()) {
+                return [x.outrosApreendidos.trim()];
+            }
+            return [];
+        }
+
+        function textoPeriodoExibicao() {
+            if (periodo !== 'custom') return PERIODOS[periodo] || 'Geral';
+            
+            const deFmt = perDe ? fmtBR(perDe) : '';
+            const ateFmt = perAte ? fmtBR(perAte) : '';
+            const horaIni = perHoraIni ? ` ${perHoraIni}` : '';
+            const horaFim = perHoraFim ? ` ${perHoraFim}` : '';
+
+            if (deFmt && ateFmt) {
+                if (deFmt === ateFmt) return `${deFmt}${horaIni}${horaFim ? ' às ' + perHoraFim : ''}`;
+                return `${deFmt}${horaIni} a ${ateFmt}${horaFim}`;
+            }
+            if (deFmt) return `A partir de ${deFmt}${horaIni}`;
+            if (ateFmt) return `Até ${ateFmt}${horaFim}`;
+            return 'Personalizado';
+        }
+
+        // Peso de drogas no painel: menos casas decimais quando o número é grande
+        const fmtKgPainel = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: v >= 100 ? 1 : 3 });
+
+        /* ========= Estado ========= */
+        const PERIODOS = { hoje: 'Hoje', '7d': '7 dias', mes: 'Este mês', ano: 'Este ano', tudo: 'Tudo', custom: 'Personalizado' };
+        let periodo = ls.get('bpmrv_crm_periodo', 'mes');
+        if (!PERIODOS[periodo]) periodo = 'mes';
+        let perDe = ls.get('bpmrv_crm_perDe', '');
+        let perAte = ls.get('bpmrv_crm_perAte', '');
+        let perHoraIni = ls.get('bpmrv_crm_horaIni', '');
+        let perHoraFim = ls.get('bpmrv_crm_horaFim', '');
+        let itens = [];
+        const porId = new Map();
+        let termoBusca = '';
+        let carregado = false;
+        let erroCarga = null;
+        let meta = { fromCache: true, pend: false };
+        let ultimaSync = null;
+
+        /* ========= Status da conexão ========= */
+        function atualizarStatus() {
+            const dot = $('statusDot'), txt = $('statusTxt');
+            const pendentes = itens.filter(x => x.pend).length;
+            const set = (estado, texto) => { dot.dataset.s = estado; txt.textContent = texto; };
+            if (erroCarga) return set('erro', 'Sem conexão');
+            if (!navigator.onLine) return set('off', pendentes ? `Offline · ${plural(pendentes, 'pendente', 'pendentes')}` : 'Offline · dados salvos');
+            if (!carregado) return set('', 'Conectando…');
+            if (meta.pend) return set('sync', 'Sincronizando…');
+            if (meta.fromCache) return set('sync', 'Conectando…');
+            set('ok', `Sincronizado ${ultimaSync ? 'às ' + ultimaSync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''}`);
+        }
+        window.addEventListener('online', atualizarStatus);
+        window.addEventListener('offline', atualizarStatus);
+
+        /* ========= Máscara de hora e botões − / + ========= */
+        const horaOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
+        document.querySelectorAll('input[data-hora]').forEach(el => {
+            el.addEventListener('input', () => {
+                let d = el.value.replace(/\D/g, '').slice(0, 4);
+                if (d.length > 2) d = `${d.slice(0, 2)}:${d.slice(2)}`;
+                el.value = d;
+            });
+            el.addEventListener('blur', () => {
+                if (el.value && !horaOk(el.value)) {
+                    const d = el.value.replace(/\D/g, '');
+                    if (d && d.length <= 2) el.value = horaOk(`${d.padStart(2, '0')}:00`) || el.value;
+                }
+            });
+        });
+
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-step]');
+            if (!b) return;
+            const inp = b.closest('.stepper')?.querySelector('input');
+            if (!inp) return;
+            inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + Number(b.dataset.step));
+            atualizarContadoresSecoes();
+        });
+        document.querySelectorAll('.stepper input').forEach(inp => inp.addEventListener('focus', () => inp.select()));
+
+        /* ========= Drogas (linhas dinâmicas) ========= */
+        const TIPOS_DROGAS = ["Maconha", "Cocaína", "Pasta Base", "Haxixe", "Skunk", "Ecstasy", "Crack", "Outro"];
+        function criarLinhaDroga(tipo = "Maconha", qtd = "", un = "kg") {
+            const div = document.createElement('div');
+            div.className = 'linha-item item-droga';
+            div.innerHTML = `
+                <select class="select droga-tipo" aria-label="Tipo de droga">
+                    ${TIPOS_DROGAS.map(t => `<option value="${esc(t)}" ${t === tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+                </select>
+                <input type="number" step="0.001" min="0" inputmode="decimal" placeholder="Qtd" value="${esc(qtd)}" class="input droga-qtd" aria-label="Quantidade">
+                <select class="select droga-un" aria-label="Unidade">
+                    <option value="kg" ${un === 'kg' ? 'selected' : ''}>kg</option>
+                    <option value="g" ${un === 'g' ? 'selected' : ''}>g</option>
+                    <option value="un" ${un === 'un' ? 'selected' : ''}>un</option>
+                </select>
+                <button type="button" class="btn-del" data-del aria-label="Remover droga">${icone('i-x')}</button>`;
+            $('containerDrogas').appendChild(div);
+            atualizarVaziosItens();
+            return div;
+        }
+        $('btnAddDroga').addEventListener('click', () => criarLinhaDroga().querySelector('.droga-qtd').focus());
+
+        function obterDrogasForm() {
+            const lista = [];
+            document.querySelectorAll('.item-droga').forEach(el => {
+                const tipo = el.querySelector('.droga-tipo').value;
+                const qtd = parseFloat(el.querySelector('.droga-qtd').value) || 0;
+                const un = el.querySelector('.droga-un').value;
+                if (qtd > 0) lista.push({ tipo, qtd, un });
+            });
+            return lista;
+        }
+
+        /* ========= Outras apreensões (linhas dinâmicas) ========= */
+        const UNIDADES_OUTROS = ["un", "cx", "amp", "frasco", "pct", "kg", "L", "par", "caixa"];
+        function criarLinhaOutro(nome = "", qtd = "1", un = "un") {
+            const div = document.createElement('div');
+            div.className = 'linha-item outro item-outro';
+            div.innerHTML = `
+                <input type="text" placeholder="Ex.: Tirzepatida, relógio" value="${esc(nome)}" class="input dado outro-nome" aria-label="Descrição do item" autocomplete="off">
+                <input type="number" min="1" inputmode="numeric" placeholder="Qtd" value="${esc(qtd)}" class="input outro-qtd" aria-label="Quantidade">
+                <select class="select outro-un" aria-label="Unidade">
+                    ${UNIDADES_OUTROS.map(u => `<option value="${u}" ${u === un ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+                <button type="button" class="btn-del" data-del aria-label="Remover item">${icone('i-x')}</button>`;
+            $('containerOutros').appendChild(div);
+            atualizarVaziosItens();
+            return div;
+        }
+        $('btnAddOutro').addEventListener('click', () => criarLinhaOutro().querySelector('.outro-nome').focus());
+
+        function obterOutrosForm() {
+            const lista = [];
+            document.querySelectorAll('.item-outro').forEach(el => {
+                const nome = el.querySelector('.outro-nome').value.trim();
+                const qtd = parseInt(el.querySelector('.outro-qtd').value, 10) || 1;
+                const un = el.querySelector('.outro-un').value;
+                if (nome) lista.push({ nome, qtd, un });
+            });
+            return lista;
+        }
+
+        $('formOcorrencia').addEventListener('click', e => {
+            const del = e.target.closest('[data-del]');
+            if (!del) return;
+            del.closest('.linha-item').remove();
+            atualizarVaziosItens();
+            atualizarContadoresSecoes();
+        });
+
+        function atualizarVaziosItens() {
+            $('vazioDrogas').classList.toggle('hidden', $('containerDrogas').children.length > 0);
+            $('vazioOutros').classList.toggle('hidden', $('containerOutros').children.length > 0);
+        }
+
+        // Mostra no título de cada seção quantos campos foram preenchidos
+        function atualizarContadoresSecoes() {
+            document.querySelectorAll('[data-secao]').forEach(sec => {
+                let n = 0;
+                sec.querySelectorAll('.stepper input').forEach(i => { if (num(i.value) > 0) n++; });
+                sec.querySelectorAll('.item-droga').forEach(l => { if (num(l.querySelector('.droga-qtd').value) > 0) n++; });
+                sec.querySelectorAll('.item-outro').forEach(l => { if (l.querySelector('.outro-nome').value.trim()) n++; });
+                const b = sec.querySelector('.secao-qtd');
+                b.textContent = n ? `${n} ${palavra(n, 'informado', 'informados')}` : 'vazio';
+                b.classList.toggle('ativo', n > 0);
+            });
+        }
+        $('formOcorrencia').addEventListener('input', e => {
+            if (e.target.closest('[data-secao]')) atualizarContadoresSecoes();
+        });
+
+        /* ========= Período ========= */
+        $('chipsPeriodo').innerHTML = Object.entries(PERIODOS)
+            .map(([k, v]) => `<button type="button" class="chip" data-periodo="${k}" aria-pressed="false">${v}</button>`).join('');
+
+        function atualizarChipsPeriodo() {
+            document.querySelectorAll('#chipsPeriodo .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.periodo === periodo)));
+            $('periodoCustom').classList.toggle('hidden', periodo !== 'custom');
+        }
+
+        $('chipsPeriodo').addEventListener('click', e => {
+            const b = e.target.closest('[data-periodo]');
+            if (!b) return;
+            periodo = b.dataset.periodo;
+            ls.set('bpmrv_crm_periodo', periodo);
+            b.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+            agendarRender();
+        });
+
+        $('perDe').value = perDe;
+        $('perAte').value = perAte;
+        $('perHoraIni').value = perHoraIni;
+        $('perHoraFim').value = perHoraFim;
+
+        const acionarCustomFiltro = () => {
+            periodo = 'custom';
+            ls.set('bpmrv_crm_periodo', 'custom');
+            agendarRender();
+        };
+        $('perDe').addEventListener('change', e => { perDe = e.target.value; ls.set('bpmrv_crm_perDe', perDe); acionarCustomFiltro(); });
+        $('perAte').addEventListener('change', e => { perAte = e.target.value; ls.set('bpmrv_crm_perAte', perAte); acionarCustomFiltro(); });
+        $('perHoraIni').addEventListener('input', e => { perHoraIni = e.target.value; ls.set('bpmrv_crm_horaIni', perHoraIni); acionarCustomFiltro(); });
+        $('perHoraFim').addEventListener('input', e => { perHoraFim = e.target.value; ls.set('bpmrv_crm_horaFim', perHoraFim); acionarCustomFiltro(); });
+
+        /* ========= Leitura do Firestore (atualização incremental) ========= */
+        function mapear(docSnap) {
+            const d = docSnap.data();
+            const x = {
+                id: docSnap.id,
+                ...d,
+                dfIso: normalizarData(d.dataFato),
+                ts: d.dataRegistro?.toMillis?.() ?? 0,
+                pend: docSnap.metadata.hasPendingWrites
+            };
+            // Texto de busca preparado uma vez por registro
+            x.busca = semAcento([x.registro, x.municipio, x.rodovia, x.natureza, x.km, extrairItensOutros(x).join(' ')].join(' '));
+            return x;
+        }
+
+        function escutarOcorrencias() {
+            renderSkeleton();
+            onSnapshot(colOcorrencias, { includeMetadataChanges: true }, (snapshot) => {
+                const mudancas = snapshot.docChanges({ includeMetadataChanges: true });
+                for (const ch of mudancas) {
+                    if (ch.type === 'removed') porId.delete(ch.doc.id);
+                    else porId.set(ch.doc.id, mapear(ch.doc));
+                }
+                if (mudancas.length || !carregado) {
+                    itens = [...porId.values()];
+                    itens.sort((a, b) => (b.dfIso || '').localeCompare(a.dfIso || '') || (b.horaFato || '').localeCompare(a.horaFato || ''));
+                }
+                carregado = true;
+                erroCarga = null;
+                meta = { fromCache: snapshot.metadata.fromCache, pend: snapshot.metadata.hasPendingWrites };
+                if (!meta.fromCache && !meta.pend) ultimaSync = new Date();
+                atualizarStatus();
+                if (mudancas.length || !jaRenderizou) agendarRender({ manterQtd: true });
+            }, (error) => {
+                erroCarga = error;
+                atualizarStatus();
+                agendarRender();
+            });
+        }
+
+        /* ========= Filtro (período + busca) ========= */
+        function filtrarItens() {
+            const hoje = hojeISO();
+            const d7 = new Date(); d7.setDate(d7.getDate() - 7);
+            const limite7 = isoLocal(d7);
+            const mesAtual = hoje.slice(0, 7);
+            const anoAtual = hoje.slice(0, 4);
+            const dataHoraInicio = (perDe || '2000-01-01') + 'T' + (perHoraIni || '00:00');
+            const dataHoraFim = (perAte || '9999-12-31') + 'T' + (perHoraFim || '23:59');
+            const termos = termoBusca ? termoBusca.split(/\s+/) : null;
+
+            return itens.filter(x => {
+                const df = x.dfIso;
+                if (!df) return false;
+                if (periodo === 'hoje' && df !== hoje) return false;
+                if (periodo === '7d' && df < limite7) return false;
+                if (periodo === 'mes' && df.slice(0, 7) !== mesAtual) return false;
+                if (periodo === 'ano' && df.slice(0, 4) !== anoAtual) return false;
+                if (periodo === 'custom') {
+                    const dh = df + 'T' + (x.horaFato || '00:00');
+                    if (dh < dataHoraInicio || dh > dataHoraFim) return false;
+                }
+                if (termos && !termos.every(t => x.busca.includes(t))) return false;
+                return true;
+            });
+        }
+
+        /* ========= Renderização ========= */
+        const PAGINA = 40;
+        let lista = [];
+        let qtdPorDia = new Map();
+        let mostrados = 0;
+        let ultimoDia = null;
+        let contDia = null;
+        let jaRenderizou = false;
+
+        let renderPendente = null;
+        function agendarRender({ manterQtd = false } = {}) {
+            if (renderPendente) { renderPendente.manterQtd = renderPendente.manterQtd && manterQtd; return; }
+            renderPendente = { manterQtd };
+            requestAnimationFrame(() => {
+                const op = renderPendente;
+                renderPendente = null;
+                render(op);
+            });
+        }
+
+        function renderSkeleton() {
+            const bloco = () => `<div class="card" style="cursor:default"><div class="sk" style="height:14px;width:30%;margin-bottom:12px"></div><div class="sk" style="height:18px;width:70%;margin-bottom:8px"></div><div class="sk" style="height:12px;width:45%"></div></div>`;
+            $('listaCards').innerHTML = `<div class="dia-itens">${bloco()}${bloco()}${bloco()}</div>`;
+        }
+
+        function rotuloDia(iso) {
+            if (!iso) return 'Sem data';
+            const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
+            if (iso === hojeISO()) return `Hoje · ${fmtBR(iso)}`;
+            if (iso === isoLocal(ontem)) return `Ontem · ${fmtBR(iso)}`;
+            const dia = cap(new Date(iso + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'long' }));
+            return `${dia}, ${fmtBR(iso)}`;
+        }
+
+        function chipsResultado(x) {
+            const c = [];
+            const add = (cls, n, txt) => c.push(`<span class="rchip ${cls}"><b>${n}</b>${txt}</span>`);
+            if (num(x.prisaoFlagrante)) add('r-pre', num(x.prisaoFlagrante), palavra(num(x.prisaoFlagrante), 'flagrante', 'flagrantes'));
+            if (num(x.conduzidosDP)) add('r-pre', num(x.conduzidosDP), palavra(num(x.conduzidosDP), 'conduzido à DP', 'conduzidos à DP'));
+            if (num(x.adolescentes)) add('r-pre', num(x.adolescentes), palavra(num(x.adolescentes), 'adolescente', 'adolescentes'));
+            if (num(x.mandados)) add('r-pes', num(x.mandados), palavra(num(x.mandados), 'mandado', 'mandados'));
+            if (num(x.tco)) add('r-pes', num(x.tco), num(x.tco) === 1 ? 'TCO' : 'TCOs');
+            if (num(x.armas)) add('r-arm', num(x.armas), palavra(num(x.armas), 'arma', 'armas'));
+            if (num(x.municoes)) add('r-arm', num(x.municoes), palavra(num(x.municoes), 'munição', 'munições'));
+            if (Array.isArray(x.drogas)) x.drogas.forEach(d => {
+                const dn = normalizarItemDroga(d);
+                if (dn.qtd > 0) c.push(`<span class="rchip r-dro"><b>${fmtQtdDroga(dn.qtd)}</b>${esc(dn.un)} ${esc(dn.tipo)}</span>`);
+            });
+            if (num(x.cigarros)) add('r-cig', num(x.cigarros), 'pct cigarros');
+            if (num(x.veicRecuperados)) add('r-vei', num(x.veicRecuperados), palavra(num(x.veicRecuperados), 'veículo recuperado', 'veículos recuperados'));
+            if (num(x.veicApreendidos)) add('r-out', num(x.veicApreendidos), palavra(num(x.veicApreendidos), 'veículo apreendido', 'veículos apreendidos'));
+            if (num(x.celulares)) add('r-out', num(x.celulares), palavra(num(x.celulares), 'celular', 'celulares'));
+            if (num(x.pneus)) add('r-out', num(x.pneus), palavra(num(x.pneus), 'pneu', 'pneus'));
+            if (num(x.narguiles)) add('r-out', num(x.narguiles), 'pct narguilé');
+            if (num(x.agrotoxicos)) add('r-out', num(x.agrotoxicos), 'L/pct agrotóxico');
+            const outros = extrairItensOutros(x);
+            if (outros.length) {
+                const t = outros.join(' • ');
+                c.push(`<span class="rchip r-out trunc" title="${esc(t)}">${esc(t)}</span>`);
+            }
+            return c.length ? c.join('') : '<span class="sem-res">Sem resultado quantitativo informado</span>';
+        }
+
+        function cardHTML(x) {
+            const pend = x.pend ? '<span class="pend">Aguardando envio</span>' : '';
+            return `<article class="card crim" role="button" tabindex="0" data-id="${esc(x.id)}" aria-label="RO ${esc(x.registro)}">
+                <div class="card-top">
+                    <div class="card-ids">
+                        <span class="badge b-reg">RO ${esc(x.registro) || '—'}</span>
+                        ${pend}
+                    </div>
+                    ${x.horaFato ? `<span class="hora">${icone('i-clock')}${esc(x.horaFato)}</span>` : ''}
+                </div>
+                <h4 class="card-nat">${esc(x.natureza) || 'Natureza não informada'}</h4>
+                <div class="card-local">
+                    <span class="mun">${esc(x.municipio) || '—'}</span>
+                    <span class="rod">${esc(x.rodovia) || '—'}</span>
+                    <span class="km">KM ${esc(x.km)}</span>
+                </div>
+                <div class="card-foot"><div class="res">${chipsResultado(x)}</div></div>
+            </article>`;
+        }
+
+        function vazioHTML(icon, titulo, texto, extra = '', classe = '') {
+            return `<div class="vazio ${classe}">${icone(icon)}<b>${titulo}</b><p>${texto}</p>${extra}</div>`;
+        }
+
+        function definirValor(id, texto) {
+            const el = $(id);
+            el.textContent = texto;
+            const alvo = el.classList.contains('stat-val') ? el : el.closest('.stat-val');
+            if (alvo) alvo.classList.toggle('longo', String(texto).length > 6);
+        }
+
+        function render({ manterQtd = false } = {}) {
+            $('periodoTitulo').textContent = textoPeriodoExibicao();
+            atualizarChipsPeriodo();
+
+            if (erroCarga) {
+                lista = []; mostrados = 0; $('sentinela').innerHTML = '';
+                $('listaCards').innerHTML = vazioHTML('i-wifi-off', 'Falha ao carregar ocorrências', 'Verifique sua conexão ou as permissões do sistema.', '', 'erro');
+                return;
+            }
+            if (!carregado) return;
+            jaRenderizou = true;
+
+            lista = filtrarItens();
+
+            // Indicadores numa única passada
+            let presos = 0, armas = 0, veic = 0, cig = 0, kg = 0;
+            for (const x of lista) {
+                presos += num(x.conduzidosDP);
+                armas += num(x.armas);
+                veic += num(x.veicRecuperados);
+                cig += num(x.cigarros);
+                if (Array.isArray(x.drogas)) for (const d of x.drogas) {
+                    const dn = normalizarItemDroga(d);
+                    if (dn.un === 'kg') kg += dn.qtd;
+                }
+            }
+            definirValor('infoOcorrencias', lista.length.toLocaleString('pt-BR'));
+            definirValor('infoPresos', presos.toLocaleString('pt-BR'));
+            definirValor('infoArmas', armas.toLocaleString('pt-BR'));
+            definirValor('infoVeicRec', veic.toLocaleString('pt-BR'));
+            definirValor('infoDrogas', fmtKgPainel(kg));
+            definirValor('infoCigarros', cig.toLocaleString('pt-BR'));
+
+            if (!lista.length) {
+                mostrados = 0; $('sentinela').innerHTML = '';
+                let html;
+                if (termoBusca) html = vazioHTML('i-search', 'Nenhum resultado', `Nada encontrado para “${esc(termoBusca)}” neste período.`, `<button type="button" data-limpar-busca class="btn">Limpar busca</button>`);
+                else if (!itens.length) html = vazioHTML('i-inbox', 'Nenhuma ocorrência ainda', 'Toque em “Nova ocorrência” para lançar o primeiro registro.');
+                else html = vazioHTML('i-cal', 'Nenhum registro neste período', 'Escolha outro período acima.',
+                    periodo !== 'tudo' ? `<button type="button" data-ver-tudo class="btn">Ver histórico completo</button>` : '');
+                $('listaCards').innerHTML = html;
+                return;
+            }
+
+            qtdPorDia = new Map();
+            for (const x of lista) qtdPorDia.set(x.dfIso, (qtdPorDia.get(x.dfIso) || 0) + 1);
+
+            const alvo = manterQtd ? Math.max(PAGINA, mostrados) : PAGINA;
+            $('listaCards').innerHTML = '';
+            mostrados = 0; ultimoDia = null; contDia = null;
+            anexar(alvo);
+        }
+
+        // Desenha mais cartões ao final da lista (rolagem infinita)
+        function anexar(n) {
+            const el = $('listaCards');
+            const fim = Math.min(lista.length, mostrados + n);
+            let continuacao = '', novos = '', grupoAberto = false;
+            for (let i = mostrados; i < fim; i++) {
+                const x = lista[i];
+                const html = cardHTML(x);
+                if (x.dfIso === ultimoDia && !grupoAberto) { continuacao += html; continue; }
+                if (x.dfIso !== ultimoDia) {
+                    if (grupoAberto) novos += '</div></section>';
+                    const q = qtdPorDia.get(x.dfIso) || 0;
+                    novos += `<section class="dia"><div class="dia-head"><h3>${esc(rotuloDia(x.dfIso))}</h3><span>${plural(q, 'registro', 'registros')}</span></div><div class="dia-itens">`;
+                    grupoAberto = true;
+                    ultimoDia = x.dfIso;
+                }
+                novos += html;
+            }
+            if (grupoAberto) novos += '</div></section>';
+            if (continuacao && contDia) contDia.insertAdjacentHTML('beforeend', continuacao);
+            if (novos) {
+                el.insertAdjacentHTML('beforeend', novos);
+                const grupos = el.querySelectorAll(':scope > .dia');
+                contDia = grupos.length ? grupos[grupos.length - 1].querySelector('.dia-itens') : null;
+            }
+            mostrados = fim;
+            const resta = lista.length - mostrados;
+            $('sentinela').innerHTML = resta > 0
+                ? `<button type="button" class="btn" data-mais>Mostrar mais (${resta} restante${resta === 1 ? '' : 's'})</button>`
+                : '';
+        }
+
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(ents => {
+                if (ents.some(e => e.isIntersecting) && mostrados < lista.length) anexar(PAGINA);
+            }, { rootMargin: '700px 0px' }).observe($('sentinela'));
+        }
+        $('sentinela').addEventListener('click', e => { if (e.target.closest('[data-mais]')) anexar(PAGINA); });
+
+        /* ========= Busca ========= */
+        let buscaTimer = null;
+        function aplicarBusca(valor, imediato) {
+            $('buscaLimpar').classList.toggle('hidden', !valor);
+            clearTimeout(buscaTimer);
+            const fazer = () => { termoBusca = semAcento(valor.trim()); agendarRender(); };
+            if (imediato) fazer(); else buscaTimer = setTimeout(fazer, 160);
+        }
+        $('busca').addEventListener('input', e => aplicarBusca(e.target.value, false));
+        $('busca').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+        function limparBusca() { $('busca').value = ''; aplicarBusca('', true); }
+        $('buscaLimpar').addEventListener('click', () => { limparBusca(); $('busca').focus(); });
+
+        $('listaCards').addEventListener('click', e => {
+            if (e.target.closest('[data-ver-tudo]')) { periodo = 'tudo'; ls.set('bpmrv_crm_periodo', periodo); agendarRender(); return; }
+            if (e.target.closest('[data-limpar-busca]')) { limparBusca(); return; }
+            const c = e.target.closest('[data-id]');
+            if (c) editar(c.dataset.id);
+        });
+        $('listaCards').addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const c = e.target.closest('[data-id]');
+            if (!c || c !== e.target) return;
+            e.preventDefault();
+            editar(c.dataset.id);
+        });
+
+        /* ========= Rolagem: botão flutuante encolhe e a busca ganha sombra ========= */
+        let ultimoY = window.scrollY, rafRolagem = 0;
+        window.addEventListener('scroll', () => {
+            if (rafRolagem) return;
+            rafRolagem = requestAnimationFrame(() => {
+                rafRolagem = 0;
+                const y = window.scrollY;
+                const fab = $('btnNovo');
+                if (y > 140 && y > ultimoY + 6) fab.classList.add('compacto');
+                else if (y < ultimoY - 6 || y <= 140) fab.classList.remove('compacto');
+                ultimoY = y;
+                const tb = $('toolbar');
+                const topoFixo = parseFloat(getComputedStyle(tb).top || '0');
+                tb.classList.toggle('fixa', y > 0 && tb.getBoundingClientRect().top <= topoFixo + 0.5);
+            });
+        }, { passive: true });
+        $('btnTopo').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+        /* ========= Janelas, confirmação e avisos ========= */
+        let focoAnterior = null;
+        function abrir(id) {
+            focoAnterior = document.activeElement;
+            $(id).classList.remove('hidden');
+            document.body.classList.add('travado');
+            const corpo = $(id).querySelector('.sheet-body');
+            if (corpo) corpo.scrollTop = 0;
+        }
+        function fechar(id) {
+            $(id).classList.add('hidden');
+            if (!document.querySelector('.overlay:not(.hidden)')) {
+                document.body.classList.remove('travado');
+                if (focoAnterior && document.contains(focoAnterior)) focoAnterior.focus({ preventScroll: true });
+            }
+        }
+        let resolverConfirma = null;
+
+        document.querySelectorAll('[data-fechar]').forEach(b => b.addEventListener('click', () => fechar(b.dataset.fechar)));
+        document.querySelectorAll('.overlay').forEach(o => o.addEventListener('mousedown', e => {
+            if (e.target !== o) return;
+            if (o.id === 'modalConfirma') resolverConfirma?.(false); else fechar(o.id);
+        }));
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (!$('modalConfirma').classList.contains('hidden')) { resolverConfirma?.(false); return; }
+            const aberto = [...document.querySelectorAll('.overlay:not(.hidden)')].pop();
+            if (aberto) fechar(aberto.id);
+        });
+
+        function confirmar({ titulo, texto, ok = 'Confirmar', perigo = false }) {
+            return new Promise(resolve => {
+                $('confTitulo').textContent = titulo;
+                $('confTexto').textContent = texto;
+                const sim = $('confSim');
+                sim.textContent = ok;
+                sim.className = `btn ${perigo ? 'btn-dan-cheio' : 'btn-pri'}`;
+                const fim = v => { resolverConfirma = null; fechar('modalConfirma'); resolve(v); };
+                resolverConfirma = fim;
+                sim.onclick = () => fim(true);
+                $('confNao').onclick = () => fim(false);
+                abrir('modalConfirma');
+                setTimeout(() => $('confNao').focus(), 50);
+            });
+        }
+
+        let toastTimer = null;
+        function toast(msg, { ms = 4000 } = {}) {
+            $('toastTxt').textContent = msg;
+            $('toastAcao').classList.add('hidden');
+            const t = $('toast');
+            t.classList.add('hidden');
+            void t.offsetWidth;
+            t.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('hidden'), ms);
+        }
+
+        /* ========= Gerador de Relatório Personalizado (WhatsApp/Texto) ========= */
+        function gerarTextoRelatorio() {
+            const achados = filtrarItens();
+            const opNome = $('nomeOperacao').value.trim().toUpperCase();
+            
+            const incPessoas = $('chkPessoas').checked;
+            const incArmas = $('chkArmas').checked;
+            const incDrogas = $('chkDrogas').checked;
+            const incContrabando = $('chkContrabando').checked;
+            const incTransito = $('chkTransito').checked;
+            const incVeicRec = $('chkVeicRec').checked;
+            const incLista = $('relLista').checked;
+
+            let txt = `*BPMRv / 1º BPMRv · P3*\n`;
+            if (opNome) txt += `*RELATÓRIO DE PRODUTIVIDADE - ${opNome}*\n`;
+            else txt += `*RELATÓRIO DE OCORRÊNCIAS CRIMINAIS*\n`;
+            
+            txt += `*PERÍODO:* ${textoPeriodoExibicao()}\n`;
+            txt += `*TOTAL DE OCORRÊNCIAS:* ${achados.length}\n`;
+            txt += `------------------------------------\n`;
+
+            if (achados.length > 0) {
+                if (incPessoas) {
+                    const flagrantes = achados.reduce((a, b) => a + (b.prisaoFlagrante || 0), 0);
+                    const tco = achados.reduce((a, b) => a + (b.tco || 0), 0);
+                    const conduzidos = achados.reduce((a, b) => a + (b.conduzidosDP || 0), 0);
+                    const adolescentes = achados.reduce((a, b) => a + (b.adolescentes || 0), 0);
+                    const mandados = achados.reduce((a, b) => a + (b.mandados || 0), 0);
+
+                    if (flagrantes || tco || conduzidos || adolescentes || mandados) {
+                        txt += `\n*⚖️ MEDIDAS CAUTELARES / PESSOAS*\n`;
+                        if (flagrantes) txt += `• Prisões em Flagrante: ${flagrantes}\n`;
+                        if (tco) txt += `• TCOs Lavrados: ${tco}\n`;
+                        if (conduzidos) txt += `• Conduzidos à DP: ${conduzidos}\n`;
+                        if (adolescentes) txt += `• Adolescentes Apreendidos: ${adolescentes}\n`;
+                        if (mandados) txt += `• Mandados Cumpridos: ${mandados}\n`;
+                    }
+                }
+
+                if (incArmas) {
+                    const armas = achados.reduce((a, b) => a + (b.armas || 0), 0);
+                    const municoes = achados.reduce((a, b) => a + (b.municoes || 0), 0);
+                    if (armas || municoes) {
+                        txt += `\n*🔫 ARMAS E MUNIÇÕES*\n`;
+                        if (armas) txt += `• Armas de Fogo Apreendidas: ${armas}\n`;
+                        if (municoes) txt += `• Munições Apreendidas: ${municoes}\n`;
+                    }
+                }
+
+                if (incDrogas) {
+                    const resumoDrogas = {};
+                    let totalPesoGeralKg = 0;
+                    achados.forEach(x => {
+                        if (x.drogas && Array.isArray(x.drogas)) {
+                            x.drogas.forEach(d => {
+                                const dn = normalizarItemDroga(d);
+                                const chave = `${dn.tipo} (${dn.un})`;
+                                resumoDrogas[chave] = (resumoDrogas[chave] || 0) + dn.qtd;
+                                if (dn.un === 'kg') totalPesoGeralKg += dn.qtd;
+                            });
+                        }
+                    });
+
+                    if (Object.keys(resumoDrogas).length > 0) {
+                        txt += `\n*🍁 DROGAS APREENDIDAS*\n`;
+                        for (const [k, v] of Object.entries(resumoDrogas)) {
+                            txt += `• ${k}: ${fmtQtdDroga(v)}\n`;
+                        }
+                        if (totalPesoGeralKg > 0) {
+                            txt += `• *Total Geral:* ${fmtQtdDroga(totalPesoGeralKg)} kg\n`;
+                        }
+                    }
+                }
+
+                if (incContrabando) {
+                    const cigarros = achados.reduce((a, b) => a + (b.cigarros || 0), 0);
+                    const pneus = achados.reduce((a, b) => a + (b.pneus || 0), 0);
+                    const narguiles = achados.reduce((a, b) => a + (b.narguiles || 0), 0);
+                    const agrotoxicos = achados.reduce((a, b) => a + (b.agrotoxicos || 0), 0);
+                    const celulares = achados.reduce((a, b) => a + (b.celulares || 0), 0);
+
+                    const todosOutros = [];
+                    achados.forEach(x => {
+                        extrairItensOutros(x).forEach(itemStr => todosOutros.push(itemStr));
+                    });
+
+                    if (cigarros || pneus || narguiles || agrotoxicos || celulares || todosOutros.length) {
+                        txt += `\n*📦 CONTRABANDO / DESCAMINHO E DIVERSOS*\n`;
+                        if (cigarros) txt += `• Cigarros: ${cigarros} pacote(s)\n`;
+                        if (pneus) txt += `• Pneus: ${pneus} un\n`;
+                        if (narguiles) txt += `• Narguilés: ${narguiles} pct\n`;
+                        if (agrotoxicos) txt += `• Agrotóxicos: ${agrotoxicos} L/pct\n`;
+                        if (celulares) txt += `• Celulares: ${celulares} un\n`;
+                        if (todosOutros.length) {
+                            txt += `• Outros Materiais / Diversos:\n`;
+                            todosOutros.forEach(item => {
+                                txt += `  - ${item}\n`;
+                            });
+                        }
+                    }
+                }
+
+                if (incTransito) {
+                    const autuados = achados.reduce((a, b) => a + (b.veicAutuados || 0), 0);
+                    const aits = achados.reduce((a, b) => a + (b.aits || 0), 0);
+                    const apreendidos = achados.reduce((a, b) => a + (b.veicApreendidos || 0), 0);
+                    const alcoolemia = achados.reduce((a, b) => a + (b.alcoolemia || 0), 0);
+
+                    if (autuados || aits || apreendidos || alcoolemia) {
+                        txt += `\n*🚘 TRÂNSITO E FISCALIZAÇÃO*\n`;
+                        if (autuados) txt += `• Veículos Autuados: ${autuados}\n`;
+                        if (aits) txt += `• AITs Lavrados: ${aits}\n`;
+                        if (apreendidos) txt += `• Veículos Apreendidos: ${apreendidos}\n`;
+                        if (alcoolemia) txt += `• Crimes de Alcoolemia: ${alcoolemia}\n`;
+                    }
+                }
+
+                if (incVeicRec) {
+                    const rec = achados.reduce((a, b) => a + (b.veicRecuperados || 0), 0);
+                    if (rec) txt += `\n*🚗 VEÍCULOS RECUPERADOS:* ${rec}\n`;
+                }
+
+                if (incLista) {
+                    txt += `\n------------------------------------\n`;
+                    txt += `*RELAÇÃO DOS REGISTROS (RO):*\n`;
+                    achados.forEach((x, idx) => {
+                        txt += `\n${idx + 1}. *RO ${x.registro}* - ${fmtBR(x.dfIso)} ${x.horaFato}\n`;
+                        txt += `   Local: ${x.municipio} (${x.rodovia} KM ${x.km})\n`;
+                        txt += `   Crime: ${x.natureza}\n`;
+                    });
+                }
+            }
+
+            $('relTexto').value = txt.trim();
+        }
+
+        $('btnRelatorio').addEventListener('click', () => {
+            $('relPeriodo').textContent = `Período: ${textoPeriodoExibicao()}${termoBusca ? ' · filtrado pela busca' : ''}`;
+            gerarTextoRelatorio();
+            abrir('modalRelatorio');
+        });
+        $('nomeOperacao').addEventListener('input', gerarTextoRelatorio);
+        document.querySelectorAll('.rel-chk, #relLista').forEach(chk => chk.addEventListener('change', gerarTextoRelatorio));
+
+        async function copiarTexto(txt) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(txt);
+                    return true;
+                }
+            } catch (e) { }
+            const ta = $('relTexto');
+            try {
+                ta.focus();
+                ta.select();
+                ta.setSelectionRange(0, ta.value.length);
+                const ok = document.execCommand('copy');
+                ta.setSelectionRange(0, 0);
+                ta.blur();
+                return ok;
+            } catch (e) {
+                return false;
+            }
+        }
+        $('btnCopiar').addEventListener('click', async () => {
+            if (await copiarTexto($('relTexto').value)) toast('Relatório copiado.');
+            else {
+                const ta = $('relTexto');
+                ta.focus(); ta.select();
+                toast('Não foi possível copiar automaticamente. Texto selecionado: use Copiar do celular.');
+            }
+        });
+
+        $('btnWhats').addEventListener('click', () => {
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent($('relTexto').value)}`, '_blank');
+        });
+
+        /* ========= Formulário ========= */
+        const normRodovia = v => {
+            const t = String(v || '').toUpperCase().replace(/\s+/g, '');
+            const m = t.match(/^MS-?(\d{3})$/);
+            return m ? `MS-${m[1]}` : t;
+        };
+
+        const CAMPOS_NUM = {
+            inPrisaoFlagrante: 'prisaoFlagrante', inTCO: 'tco', inConduzidosDP: 'conduzidosDP', inAdolescentes: 'adolescentes', inMandados: 'mandados',
+            inArmas: 'armas', inMunicoes: 'municoes', inCigarros: 'cigarros', inPneus: 'pneus', inNarguiles: 'narguiles', inAgrotoxicos: 'agrotoxicos', inCelulares: 'celulares',
+            inVeicAutuados: 'veicAutuados', inAits: 'aits', inVeicApreendidos: 'veicApreendidos', inVeicRecuperados: 'veicRecuperados', inAlcoolemia: 'alcoolemia'
+        };
+
+        function prepararFormulario() {
+            $('formOcorrencia').reset();
+            $('containerDrogas').innerHTML = '';
+            $('containerOutros').innerHTML = '';
+            atualizarVaziosItens();
+        }
+
+        function abrirNovo() {
+            prepararFormulario();
+            $('inputId').value = '';
+            $('modalTitulo').textContent = 'Nova ocorrência criminal';
+            $('modalSub').textContent = 'Preencha os dados do registro';
+            $('btnSalvar').lastChild.textContent = 'Salvar registro';
+            $('dataInput').value = hojeISO();
+            $('horaInput').value = horaAtual();
+            $('btnExcluirModal').classList.add('hidden');
+            atualizarContadoresSecoes();
+            abrir('modalForm');
+        }
+
+        function editar(id) {
+            const x = itens.find(i => i.id === id);
+            if (!x) return;
+            prepararFormulario();
+            $('inputId').value = x.id;
+            $('modalTitulo').textContent = 'Editar ocorrência';
+            $('modalSub').textContent = `RO ${x.registro || '—'} · ${fmtBR(x.dfIso)}`;
+            $('btnSalvar').lastChild.textContent = 'Salvar alterações';
+            $('dataInput').value = x.dfIso || x.dataFato || '';
+            $('horaInput').value = x.horaFato || '';
+            $('registroInput').value = x.registro || '';
+            $('naturezaInput').value = x.natureza || '';
+            $('municipioInput').value = x.municipio || '';
+            $('rodoviaInput').value = x.rodovia || '';
+            $('kmInput').value = x.km || '';
+            for (const [idCampo, chave] of Object.entries(CAMPOS_NUM)) $(idCampo).value = num(x[chave]);
+            $('inOutrosApreendidos').value = x.outrosApreendidos || '';
+
+            if (x.drogas?.length) x.drogas.forEach(d => criarLinhaDroga(d.tipo, d.qtd, d.un));
+            if (x.outrosItens?.length) x.outrosItens.forEach(o => criarLinhaOutro(o.nome, o.qtd, o.un));
+            else if (x.outrosApreendidos) criarLinhaOutro(x.outrosApreendidos, 1, 'un');
+
+            $('btnExcluirModal').classList.remove('hidden');
+            atualizarContadoresSecoes();
+            abrir('modalForm');
+        }
+
+        $('btnNovo').addEventListener('click', abrirNovo);
+
+        $('formOcorrencia').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = $('inputId').value;
+
+            const outrosItensObj = obterOutrosForm();
+            const outrosTextoString = outrosItensObj.map(i => `${i.qtd} ${i.un} ${i.nome}`).join(', ');
+
+            const payload = {
+                dataFato: $('dataInput').value,
+                horaFato: $('horaInput').value,
+                registro: $('registroInput').value.trim().toUpperCase(),
+                natureza: $('naturezaInput').value.trim().toUpperCase(),
+                municipio: $('municipioInput').value.trim().toUpperCase(),
+                rodovia: normRodovia($('rodoviaInput').value),
+                km: $('kmInput').value.trim().toUpperCase(),
+                drogas: obterDrogasForm(),
+                outrosItens: outrosItensObj,
+                outrosApreendidos: outrosTextoString
+            };
+            for (const [idCampo, chave] of Object.entries(CAMPOS_NUM)) payload[chave] = Math.max(0, num($(idCampo).value));
+
+            // Sem "await": com o cache offline do Firestore a gravação fica no aparelho na hora
+            // e é enviada quando houver conexão. Antes a janela travava sem internet.
+            const tarefa = id
+                ? updateDoc(doc(db, "ocorrencias_criminais", id), payload)
+                : addDoc(colOcorrencias, { ...payload, dataRegistro: serverTimestamp() });
+            tarefa.catch(err => { console.error(err); toast('Falha ao salvar no servidor. Verifique as permissões.'); });
+
+            fechar('modalForm');
+            toast(navigator.onLine ? 'Registro salvo com sucesso.' : 'Registro salvo no aparelho. Será enviado quando houver conexão.');
+        });
+
+        $('btnExcluirModal').addEventListener('click', async () => {
+            const id = $('inputId').value;
+            const x = itens.find(i => i.id === id);
+            if (!id) return;
+            const ok = await confirmar({
+                titulo: 'Excluir registro',
+                texto: `Deseja realmente remover o RO ${x?.registro || ''}? Esta ação não pode ser desfeita.`,
+                ok: 'Excluir',
+                perigo: true
+            });
+            if (!ok) return;
+            deleteDoc(doc(db, "ocorrencias_criminais", id)).catch(err => { console.error(err); toast('Falha ao excluir no servidor.'); });
+            fechar('modalForm');
+            toast('Registro excluído.');
+        });
+
+        /* ========= Gerador de Documento PDF ========= */
+        function imprimirPDF() {
+            const achados = filtrarItens();
+            const opNome = $('nomeOperacao').value.trim().toUpperCase() || 'GERAL';
+            const periodoTxt = textoPeriodoExibicao();
+
+            const incPessoas = $('chkPessoas').checked;
+            const incArmas = $('chkArmas').checked;
+            const incDrogas = $('chkDrogas').checked;
+            const incContrabando = $('chkContrabando').checked;
+            const incTransito = $('chkTransito').checked;
+            const incVeicRec = $('chkVeicRec').checked;
+            const incLista = $('relLista').checked;
+
+            const soma = campo => achados.reduce((total, item) => total + (Number(item[campo]) || 0), 0);
+            const totalFlagrantes = soma('prisaoFlagrante');
+            const totalTCO = soma('tco');
+            const totalConduzidosDP = soma('conduzidosDP');
+            const totalAdolescentes = soma('adolescentes');
+            const totalMandados = soma('mandados');
+            const totalArmas = soma('armas');
+            const totalMunicoes = soma('municoes');
+            const totalCigarros = soma('cigarros');
+            const totalPneus = soma('pneus');
+            const totalNarguiles = soma('narguiles');
+            const totalAgrotoxicos = soma('agrotoxicos');
+            const totalCelulares = soma('celulares');
+            const totalAutuados = soma('veicAutuados');
+            const totalAits = soma('aits');
+            const totalVeicApreendidos = soma('veicApreendidos');
+            const totalAlcoolemia = soma('alcoolemia');
+            const totalVeicRec = soma('veicRecuperados');
+
+            const resumoDrogas = {};
+            let totalPesoGeralKg = 0;
+            achados.forEach(item => {
+                if (!Array.isArray(item.drogas)) return;
+                item.drogas.forEach(droga => {
+                    const d = normalizarItemDroga(droga);
+                    const chave = `${d.tipo} (${d.un})`;
+                    resumoDrogas[chave] = (resumoDrogas[chave] || 0) + d.qtd;
+                    if (d.un === 'kg') totalPesoGeralKg += d.qtd;
+                });
+            });
+
+            const mapaOutrosConsolidados = {};
+            achados.forEach(item => {
+                if (item.outrosItens && Array.isArray(item.outrosItens)) {
+                    item.outrosItens.forEach(o => {
+                        const nomeLimpo = capitalizarPrimeiraLetra(o.nome);
+                        const un = (o.un || 'un').trim();
+                        const qtd = Number(o.qtd) || 0;
+                        const chaveMapa = `${nomeLimpo}__${un}`;
+                        mapaOutrosConsolidados[chaveMapa] = (mapaOutrosConsolidados[chaveMapa] || 0) + qtd;
+                    });
+                } else if (item.outrosApreendidos && item.outrosApreendidos.trim()) {
+                    const chaveMapa = `${capitalizarPrimeiraLetra(item.outrosApreendidos.trim())}__un`;
+                    mapaOutrosConsolidados[chaveMapa] = (mapaOutrosConsolidados[chaveMapa] || 0) + 1;
+                }
+            });
+
+            const fmtNum = n => Number(n || 0).toLocaleString('pt-BR');
+            const escRel = value => esc(value ?? '—');
+            const card = (titulo, linhas) => {
+                if (!linhas.length) return '';
+                return `<section class="metric-section">
+                    <h2>${titulo}</h2>
+                    <table class="metric-table"><tbody>
+                        ${linhas.map(([label, valor, unidade = '']) => `<tr><td>${label}</td><td class="metric-value">${valor}${unidade ? ` <small>${unidade}</small>` : ''}</td></tr>`).join('')}
+                    </tbody></table>
+                </section>`;
+            };
+
+            const secoes = [];
+            if (incPessoas) {
+                secoes.push(card('Pessoas e medidas cautelares', [
+                    ['Prisões em flagrante', fmtNum(totalFlagrantes)],
+                    ['Termos Circunstanciados de Ocorrência (TCO)', fmtNum(totalTCO)],
+                    ['Pessoas conduzidas à Delegacia de Polícia', fmtNum(totalConduzidosDP)],
+                    ['Adolescentes apreendidos', fmtNum(totalAdolescentes)],
+                    ['Mandados judiciais cumpridos', fmtNum(totalMandados)]
+                ].filter(([, valor]) => Number(valor.replace(/\./g, '')) > 0)));
+            }
+            if (incArmas) {
+                secoes.push(card('Armas e munições', [
+                    ['Armas de fogo apreendidas', fmtNum(totalArmas)],
+                    ['Munições apreendidas', fmtNum(totalMunicoes)]
+                ].filter(([, valor]) => Number(valor.replace(/\./g, '')) > 0)));
+            }
+            if (incDrogas) {
+                const linhas = Object.entries(resumoDrogas).map(([nome, qtd]) => [escRel(nome), fmtQtdDroga(qtd)]);
+                if (totalPesoGeralKg > 0) linhas.push(['Peso total de drogas', fmtQtdDroga(totalPesoGeralKg), 'kg']);
+                secoes.push(card('Drogas apreendidas', linhas));
+            }
+            if (incContrabando) {
+                const linhasContrabando = [
+                    ['Cigarros', fmtNum(totalCigarros), 'pacotes'],
+                    ['Pneus', fmtNum(totalPneus), 'unidades'],
+                    ['Narguilés', fmtNum(totalNarguiles), 'pacotes'],
+                    ['Agrotóxicos', fmtNum(totalAgrotoxicos), 'L/pct'],
+                    ['Celulares', fmtNum(totalCelulares), 'unidades']
+                ].filter(([, valor]) => Number(valor.replace(/\./g, '')) > 0);
+
+                Object.entries(mapaOutrosConsolidados).forEach(([chave, somaQtd]) => {
+                    const [nomeProd, unidadeProd] = chave.split('__');
+                    if (somaQtd > 0) {
+                        linhasContrabando.push([escRel(nomeProd), fmtNum(somaQtd), unidadeProd]);
+                    }
+                });
+
+                secoes.push(card('Contrabando, descaminho e materiais diversos', linhasContrabando));
+            }
+            if (incTransito) {
+                secoes.push(card('Trânsito e fiscalização', [
+                    ['Veículos autuados', fmtNum(totalAutuados)],
+                    ['Autos de Infração de Trânsito (AITs)', fmtNum(totalAits)],
+                    ['Veículos apreendidos', fmtNum(totalVeicApreendidos)],
+                    ['Ocorrências de alcoolemia', fmtNum(totalAlcoolemia)]
+                ].filter(([, valor]) => Number(valor.replace(/\./g, '')) > 0)));
+            }
+            if (incVeicRec) {
+                secoes.push(card('Veículos recuperados', totalVeicRec > 0 ? [['Veículos recuperados', fmtNum(totalVeicRec)]] : []));
+            }
+
+            const secoesValidas = secoes.filter(Boolean);
+            const kpis = [
+                ['Ocorrências', achados.length, 'total'],
+                ...(incPessoas ? [['Prisões em flagrante', totalFlagrantes, 'pessoas'], ['Conduções à DP', totalConduzidosDP, 'pessoas']] : []),
+                ...(incArmas ? [['Armas apreendidas', totalArmas, 'unidades']] : []),
+                ...(incDrogas && totalPesoGeralKg > 0 ? [['Drogas apreendidas', fmtQtdDroga(totalPesoGeralKg), 'kg']] : []),
+                ...(incVeicRec ? [['Veículos recuperados', totalVeicRec, 'unidades']] : [])
+            ].slice(0, 6);
+
+            let tabelaROsHTML = '';
+            if (incLista && achados.length) {
+                const linhasROs = achados.map((item, idx) => {
+                    const resultados = [];
+                    if (item.prisaoFlagrante) resultados.push(`${fmtNum(item.prisaoFlagrante)} prisão(ões) em flagrante`);
+                    if (item.conduzidosDP) resultados.push(`${fmtNum(item.conduzidosDP)} conduzido(s) à DP`);
+                    if (item.adolescentes) resultados.push(`${fmtNum(item.adolescentes)} adolescente(s) apreendido(s)`);
+                    if (item.armas) resultados.push(`${fmtNum(item.armas)} arma(s)`);
+                    if (item.municoes) resultados.push(`${fmtNum(item.municoes)} munição(ões)`);
+                    if (item.drogas?.length) resultados.push(item.drogas.map(d => {
+                        const dn = normalizarItemDroga(d);
+                        return `${fmtQtdDroga(dn.qtd)} ${dn.un} – ${escRel(dn.tipo)}`;
+                    }).join('; '));
+                    if (item.cigarros) resultados.push(`${fmtNum(item.cigarros)} pacote(s) de cigarros`);
+                    if (item.pneus) resultados.push(`${fmtNum(item.pneus)} pneu(s)`);
+                    if (item.narguiles) resultados.push(`${fmtNum(item.narguiles)} pct narguilé`);
+                    if (item.agrotoxicos) resultados.push(`${fmtNum(item.agrotoxicos)} L/pct agrotóxico`);
+                    if (item.celulares) resultados.push(`${fmtNum(item.celulares)} celular(es)`);
+
+                    const outrosArr = extrairItensOutros(item);
+                    if (outrosArr.length) {
+                        resultados.push(outrosArr.map(o => escRel(o)).join('; '));
+                    }
+
+                    if (item.veicRecuperados) resultados.push(`${fmtNum(item.veicRecuperados)} veículo(s) recuperado(s)`);
+
+                    return `<tbody class="rec"><tr>
+                        <td class="idx">${idx + 1}</td>
+                        <td class="nowrap"><strong>RO ${escRel(item.registro)}</strong><span class="muted">${fmtBR(item.dfIso)} · ${escRel(item.horaFato)}</span></td>
+                        <td><strong>${escRel(item.municipio)}</strong><span class="muted">${escRel(item.rodovia)} · KM ${escRel(item.km)}</span></td>
+                        <td>${escRel(item.natureza)}</td>
+                        <td>${resultados.length ? resultados.join('<br>') : '<span class="muted">Sem resultado quantitativo informado</span>'}</td>
+                    </tr></tbody>`;
+                }).join('');
+
+                tabelaROsHTML = `<h2 class="sec">3. Relação individual dos registros<span class="qtd">${fmtNum(achados.length)} RO(s)</span></h2>
+                    <table class="dados">
+                        <thead><tr><th>Nº</th><th>Registro / data</th><th>Localização</th><th>Natureza</th><th>Resultados registrados</th></tr></thead>
+                        ${linhasROs}
+                    </table>`;
+            }
+
+            const emissao = new Date().toLocaleString('pt-BR', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+            const tituloRelatorio = $('nomeOperacao').value.trim()
+                ? `Relatório de produtividade – ${opNome}`
+                : 'Relatório de ocorrências criminais';
+
+            const win = window.open('', '_blank');
+            if (!win) {
+                toast('O navegador bloqueou a janela do PDF. Autorize pop-ups para este sistema e tente novamente.');
+                return;
+            }
+
+            win.document.write(`<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escRel(tituloRelatorio)}</title>
+<style>
+    @page {
+        size: A4 portrait; margin: 15mm 14mm 18mm;
+        @bottom-left { content: "BPMRv · P-3 · Sistema de Ocorrências Criminais"; color: #64748b; font: 7pt Arial, Helvetica, sans-serif; }
+        @bottom-right { content: "Página " counter(page) " de " counter(pages); color: #64748b; font: 7pt Arial, Helvetica, sans-serif; }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; color: #1e293b; background: #fff; font-family: Arial, Helvetica, sans-serif; font-size: 9pt; line-height: 1.4; }
+
+    .institution { text-align: center; padding-bottom: 9px; border-bottom: 2.5px solid #0f172a; }
+    .institution .org { color: #0f172a; font-size: 11pt; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+    .institution .unit { color: #334155; font-size: 9pt; font-weight: 700; margin-top: 3px; text-transform: uppercase; }
+    .institution .section { color: #64748b; font-size: 8pt; margin-top: 2px; }
+    h1 { margin: 16px 0 4px; color: #0f172a; text-align: center; font-size: 15pt; letter-spacing: .06em; text-transform: uppercase; }
+    .subtitle { margin: 0 0 12px; text-align: center; color: #64748b; font-size: 8.5pt; }
+
+    .meta { display: grid; grid-template-columns: 2fr 1fr 1fr; border: 1px solid #cbd5e1; margin-bottom: 4px; }
+    .meta div { padding: 6px 9px; border-right: 1px solid #cbd5e1; }
+    .meta div:last-child { border-right: 0; }
+    .meta .rot { display: block; color: #64748b; font-size: 6.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .meta .val { display: block; color: #0f172a; font-size: 9pt; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; }
+
+    h2.sec { margin: 18px 0 8px; padding-bottom: 4px; color: #0f172a; font-size: 10pt; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid #0f172a; break-after: avoid; }
+    h2.sec .qtd { float: right; color: #475569; font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 8.5pt; }
+
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #cbd5e1; break-inside: avoid; }
+    .kpi { padding: 9px 6px 8px; text-align: center; border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+    .kpi:nth-child(3n) { border-right: 0; }
+    .kpi:nth-last-child(-n+3) { border-bottom: 0; }
+    .kpi-value { display: block; color: #0f172a; font-size: 19pt; line-height: 1.1; font-weight: 700; }
+    .kpi-label { display: block; color: #475569; font-size: 6.8pt; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; margin-top: 4px; }
+    .kpi-unit { display: block; color: #94a3b8; font-size: 6.3pt; margin-top: 1px; }
+
+    .indicator-grid { column-count: 2; column-gap: 10px; column-fill: balance; }
+    .metric-section { display: block; margin: 0 0 10px; border: 1px solid #cbd5e1; break-inside: avoid; page-break-inside: avoid; -webkit-column-break-inside: avoid; }
+    .metric-section h2 { margin: 0; padding: 5px 9px; background: #0f172a; color: #fff; font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .metric-table { width: 100%; margin: 0; border-collapse: collapse; font-size: 8pt; }
+    .metric-table td { padding: 6px 9px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    .metric-table tr:last-child td { border-bottom: 0; }
+    .metric-table td:first-child { color: #334155; }
+    .metric-value { width: 1%; white-space: nowrap; text-align: right; color: #0f172a; font-weight: 700; font-size: 9pt; }
+    .metric-value small { color: #64748b; font-size: 6.5pt; font-weight: 400; }
+    .empty-state { margin: 0; padding: 14px; color: #64748b; border: 1px solid #cbd5e1; text-align: center; font-style: italic; font-size: 8.5pt; }
+
+    table.dados { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 4px; }
+    .dados thead { display: table-header-group; }
+    .dados th { background: #e2e8f0; color: #0f172a; border-top: 1px solid #94a3b8; border-bottom: 1px solid #94a3b8; text-align: left; padding: 6px 5px; font-size: 6.8pt; text-transform: uppercase; letter-spacing: .03em; }
+    .dados th:nth-child(1) { width: 4%; }
+    .dados th:nth-child(2) { width: 17%; }
+    .dados th:nth-child(3) { width: 21%; }
+    .dados th:nth-child(4) { width: 22%; }
+    .dados th:nth-child(5) { width: 36%; }
+    .dados td { padding: 6px 5px; vertical-align: top; font-size: 7.8pt; overflow-wrap: anywhere; border-bottom: 1px solid #e2e8f0; }
+    .dados tbody.rec { break-inside: avoid; page-break-inside: avoid; }
+    .dados tbody.rec:nth-of-type(even) td { background: #f8fafc; }
+    .dados td strong { display: block; color: #0f172a; }
+    .dados td span.muted { display: block; margin-top: 1px; }
+    .dados td.idx { color: #64748b; font-size: 7pt; }
+    .nowrap { white-space: nowrap; }
+    .muted { color: #64748b; font-size: 7pt; font-weight: 400; }
+    .dados .muted { font-style: normal; }
+
+    .signature { width: 230px; margin: 34px auto 0; padding-top: 7px; border-top: 1px solid #64748b; color: #475569; text-align: center; font-size: 7.5pt; font-weight: 700; break-inside: avoid; }
+
+    @media screen { body { max-width: 210mm; margin: 18px auto; padding: 14mm; box-shadow: 0 2px 22px #0f172a18; } }
+    @media print {
+        body { width: 100%; }
+        a { color: inherit; text-decoration: none; }
+    }
+</style>
+</head>
+<body>
+<header class="institution">
+    <div class="org">Polícia Militar do Estado de Mato Grosso do Sul</div>
+    <div class="unit">Batalhão de Polícia Militar Rodoviária — BPMRv</div>
+    <div class="section">Seção de Operações · P-3</div>
+</header>
+
+<h1>${escRel(tituloRelatorio)}</h1>
+<p class="subtitle">Consolidação estatística das ocorrências registradas no período selecionado.</p>
+
+<section class="meta">
+    <div><span class="rot">Período de referência</span><span class="val">${escRel(periodoTxt)}</span></div>
+    <div><span class="rot">Registros no período</span><span class="val">${fmtNum(achados.length)}</span></div>
+    <div><span class="rot">Emitido em</span><span class="val">${emissao}</span></div>
+</section>
+
+<h2 class="sec">1. Resumo geral</h2>
+<div class="kpis">
+    ${kpis.map(([label, valor, unidade]) => `<div class="kpi"><strong class="kpi-value">${typeof valor === 'number' ? fmtNum(valor) : valor}</strong><span class="kpi-label">${label}</span><span class="kpi-unit">${unidade}</span></div>`).join('')}
+</div>
+
+<h2 class="sec">2. Indicadores operacionais</h2>
+${secoesValidas.length ? `<div class="indicator-grid">${secoesValidas.join('')}</div>` : '<p class="empty-state">Não há indicadores selecionados com resultados quantitativos no período informado.</p>'}
+
+${tabelaROsHTML}
+
+<div class="signature">SEÇÃO DE OPERAÇÕES<br>P-3 / BPMRv</div>
+</body>
+</html>`);
+            win.document.close();
+            win.focus();
+            setTimeout(() => { win.print(); }, 450);
+        }
+
+        $('btnGerarPDF').addEventListener('click', imprimirPDF);
+
+        /* ========= Início ========= */
+        atualizarChipsPeriodo();
+        atualizarVaziosItens();
+        document.querySelector('#chipsPeriodo [aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+        window.scrollTo(0, 0);
+        escutarOcorrencias();
+    </script>
+</body>
+</html>
